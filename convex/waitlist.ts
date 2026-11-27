@@ -2,8 +2,8 @@ import { query, mutation } from "./_generated/server";
 import { ConvexError, v } from "convex/values";
 import { requireAdmin } from "./adminAuth";
 
-const RATE_LIMIT_WINDOW_MS = 60000; // 1 minute
-const MAX_SUBMISSIONS_PER_WINDOW = 3;
+const RATE_LIMIT_WINDOW_MS = 60000;
+const MAX_SUBMISSIONS_PER_WINDOW = 5;
 
 async function checkRateLimit(ctx: any): Promise<void> {
   const now = Date.now();

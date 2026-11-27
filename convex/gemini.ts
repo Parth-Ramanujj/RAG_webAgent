@@ -1,0 +1,181 @@
+// Gemini REST helpers. Default Convex runtime (fetch is available, no "use node").
+// Used only by actions in convex/siteBuilder.ts.
+// Env: GEMINI_API_KEY (required), optional GEMINI_CHAT_MODEL, GEMINI_EMBED_MODEL.
+
+// Convex Node runtime provides process.env; declare so TS stops complaining
+// without pulling in @types/node across the whole project.
+declare const process: { env: Record<string, string | undefined> };
+
+const DEFAULT_CHAT = "gemini-2.5-flash";
+const DEFAULT_EMBED = "gemini-embedding-001";
+const API_BASE = "https://generativelanguage.googleapis.com/v1beta";
+
+function key(): string {
+  const k = process.env.GEMINI_API_KEY;
+  if (!k) throw new Error("GEMINI_API_KEY is not set in Convex env.");
+  return k;
+}
+
+function chatModel(): string {
+  return process.env.GEMINI_CHAT_MODEL || DEFAULT_CHAT;
+}
+function embedModel(): string {
+  return process.env.GEMINI_EMBED_MODEL || DEFAULT_EMBED;
+}
+
+async function gfetch(path: string, body: unknown): Promise<any> {
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(), 60_000);
+  try {
+    const res = await fetch(
+      `${API_BASE}/${path}?key=${encodeURIComponent(key())}`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+        signal: ctrl.signal,
+      },
+    );
+    if (!res.ok) {
+      const txt = await res.text().catch(() => "");
+      throw new Error(
+        `Gemini ${path} failed: ${res.status} ${txt.slice(0, 500)}`,
+      );
+    }
+    return res.json();
+  } finally {
+    clearTimeout(t);
+  }
+}
+
+// 768-dim embeddings for one or many texts. Gemini's embedContent returns one
+// vector per call; we loop sequentially to keep rate-limit pressure low.
+export async function embed(
+  texts: string[],
+  taskType: "RETRIEVAL_DOCUMENT" | "RETRIEVAL_QUERY" = "RETRIEVAL_DOCUMENT",
+): Promise<number[][]> {
+  const model = embedModel();
+  const out: number[][] = [];
+  for (const t of texts) {
+    const json = await gfetch(`models/${model}:embedContent`, {
+      model: `models/${model}`,
+      content: { parts: [{ text: t }] },
+      taskType,
+      outputDimensionality: 768,
+    });
+    const v = json?.embedding?.values;
+    if (!Array.isArray(v))
+      throw new Error("Gemini embed: missing embedding.values");
+    out.push(v);
+  }
+  return out;
+}
+
+export interface GenPart {
+  text?: string;
+  inlineData?: { mimeType: string; data: string };
+}
+
+import { hasGroq, groqGenerateText, groqGenerateJson } from "./groq";
+
+export async function generateText(
+  parts: GenPart[],
+  opts: {
+    systemInstruction?: string;
+    temperature?: number;
+    maxOutputTokens?: number;
+  } = {},
+): Promise<string> {
+  const body: any = {
+    contents: [{ role: "user", parts }],
+    generationConfig: {
+      temperature: opts.temperature ?? 0.4,
+      maxOutputTokens: opts.maxOutputTokens ?? 4096,
+    },
+  };
+  if (opts.systemInstruction) {
+    body.systemInstruction = { parts: [{ text: opts.systemInstruction }] };
+  }
+  try {
+    const json = await gfetch(`models/${chatModel()}:generateContent`, body);
+    const text = json?.candidates?.[0]?.content?.parts
+      ?.map((p: any) => p?.text ?? "")
+      .join("")
+      .trim();
+    if (!text) throw new Error("Gemini: empty response");
+    return text;
+  } catch (err) {
+    // Fall back to Groq when text-only (inlineData like PDFs stays on Gemini).
+    const hasInline = parts.some((p) => p.inlineData);
+    if (!hasGroq() || hasInline) throw err;
+    const userText = parts
+      .map((p) => p.text || "")
+      .join("\n")
+      .trim();
+    return groqGenerateText(opts.systemInstruction, userText, {
+      temperature: opts.temperature,
+      maxTokens: opts.maxOutputTokens,
+    });
+  }
+}
+
+// Ask Gemini for JSON matching a response schema (OpenAPI subset).
+export async function generateJson<T = unknown>(
+  prompt: string,
+  responseSchema: unknown,
+  systemInstruction?: string,
+): Promise<T> {
+  const body: any = {
+    contents: [{ role: "user", parts: [{ text: prompt }] }],
+    generationConfig: {
+      temperature: 0.4,
+      responseMimeType: "application/json",
+      responseSchema,
+    },
+  };
+  if (systemInstruction) {
+    body.systemInstruction = { parts: [{ text: systemInstruction }] };
+  }
+  try {
+    const json = await gfetch(`models/${chatModel()}:generateContent`, body);
+    const text: string = json?.candidates?.[0]?.content?.parts
+      ?.map((p: any) => p?.text ?? "")
+      .join("");
+    if (!text) throw new Error("Gemini JSON: empty response");
+    return parseJsonLoose<T>(text);
+  } catch (err) {
+    if (!hasGroq()) throw err;
+    return groqGenerateJson<T>(
+      systemInstruction,
+      prompt,
+      JSON.stringify(responseSchema, null, 2),
+    );
+  }
+}
+
+function parseJsonLoose<T>(text: string): T {
+  try {
+    return JSON.parse(text) as T;
+  } catch {
+    const stripped = text
+      .replace(/^```(?:json)?/i, "")
+      .replace(/```$/, "")
+      .trim();
+    return JSON.parse(stripped) as T;
+  }
+}
+
+// Extract plain text from a base64 PDF using the chat model with inline_data.
+export async function pdfToText(base64: string): Promise<string> {
+  return generateText(
+    [
+      { inlineData: { mimeType: "application/pdf", data: base64 } },
+      {
+        text:
+          "Extract all readable text from this PDF. Preserve paragraph breaks. " +
+          "Do not summarize, translate, or add commentary — output the raw text only.",
+      },
+    ],
+    { temperature: 0, maxOutputTokens: 8192 },
+  );
+}

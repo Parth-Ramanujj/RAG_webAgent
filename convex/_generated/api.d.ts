@@ -12,10 +12,15 @@ import type * as about from "../about.js";
 import type * as adminAuth from "../adminAuth.js";
 import type * as agents from "../agents.js";
 import type * as contacts from "../contacts.js";
+import type * as gemini from "../gemini.js";
+import type * as groq from "../groq.js";
+import type * as lib_chunk from "../lib/chunk.js";
 import type * as pipelines from "../pipelines.js";
 import type * as research from "../research.js";
 import type * as roadmap from "../roadmap.js";
 import type * as settings from "../settings.js";
+import type * as siteBuilder from "../siteBuilder.js";
+import type * as sites from "../sites.js";
 import type * as waitlist from "../waitlist.js";
 
 import type {
@@ -29,10 +34,15 @@ declare const fullApi: ApiFromModules<{
   adminAuth: typeof adminAuth;
   agents: typeof agents;
   contacts: typeof contacts;
+  gemini: typeof gemini;
+  groq: typeof groq;
+  "lib/chunk": typeof lib_chunk;
   pipelines: typeof pipelines;
   research: typeof research;
   roadmap: typeof roadmap;
   settings: typeof settings;
+  siteBuilder: typeof siteBuilder;
+  sites: typeof sites;
   waitlist: typeof waitlist;
 }>;
 

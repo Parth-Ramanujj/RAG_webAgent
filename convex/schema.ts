@@ -54,15 +54,15 @@ export default defineSchema({
   pipelines: defineTable({
     name: v.string(),
     description: v.string(),
-    provider: v.string(), // 'Pinecone' | 'ChromaDB' | 'Qdrant' | 'pgvector'
-    model: v.string(),    // e.g., 'Llama-3-8B', 'Mistral-7B', 'GPT-4o'
+    provider: v.string(),
+    model: v.string(),
     chunkSize: v.number(),
     chunkOverlap: v.number(),
     systemPrompt: v.string(),
     createdAt: v.string(),
-    appType: v.optional(v.string()),    // 'rag', 'website', 'training'
-    scaleLimit: v.optional(v.string()), // e.g., '50,000 Users'
-    cloudTarget: v.optional(v.string()) // e.g., 'AWS Fargate'
+    appType: v.optional(v.string()),
+    scaleLimit: v.optional(v.string()),
+    cloudTarget: v.optional(v.string()),
   }),
   agents: defineTable({
     name: v.string(),
@@ -71,9 +71,41 @@ export default defineSchema({
     rating: v.number(),
     reviews: v.number(),
     price: v.string(),
-    icon: v.string(), // Name of the lucide icon, e.g. "Code", "Bot"
-    iconColor: v.string(), // e.g. "#3b82f6"
+    icon: v.string(),
+    iconColor: v.string(),
     tags: v.array(v.string()),
-    status: v.string(), // e.g. "Active", "Inactive"
+    status: v.string(),
   }),
+
+  // --- Site generator (prompt + docs → hosted RAG site) ---
+  sites: defineTable({
+    slug: v.string(),
+    ownerKey: v.string(), // anonymous browser key (localStorage uuid)
+    name: v.string(),
+    prompt: v.string(),
+    mode: v.string(), // 'template' | 'html'
+    status: v.string(), // 'processing' | 'ready' | 'failed'
+    stage: v.string(), // short progress text for UI
+    error: v.optional(v.string()),
+    content: v.optional(v.string()), // template-mode JSON payload (stringified)
+    html: v.optional(v.string()), // html-mode generated document
+    createdAt: v.number(),
+  })
+    .index("by_slug", ["slug"])
+    .index("by_owner", ["ownerKey"]),
+  site_chunks: defineTable({
+    siteId: v.id("sites"),
+    text: v.string(),
+    source: v.string(),
+    embedding: v.array(v.float64()),
+  })
+    .index("by_site", ["siteId"])
+    .vectorIndex("by_embedding", {
+      vectorField: "embedding",
+      dimensions: 768,
+      filterFields: ["siteId"],
+    }),
+  site_chat_hits: defineTable({
+    siteId: v.id("sites"),
+  }).index("by_site", ["siteId"]),
 });

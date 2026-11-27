@@ -775,7 +775,7 @@ export const AdminPortal: React.FC = () => {
             return (
               <button
                 key={tab.id}
-                onClick={() => setAdminTab(tab.id as any)}
+                onClick={() => setAdminTab(tab.id as typeof adminTab)}
                 style={{
                   display: 'flex',
                   alignItems: 'center',

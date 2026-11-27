@@ -9,7 +9,8 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "electron:dev": "node scripts/start-electron.js",
-    "electron:start": "electron electron/main.cjs"
+    "electron:start": "electron electron/main.cjs",
+    "deploy:convex": "npx convex deploy"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.7",
