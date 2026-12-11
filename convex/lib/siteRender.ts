@@ -494,6 +494,20 @@ else if(a.hasAttribute('data-chat')){e.preventDefault();parent.postMessage({type
 else if(a.classList.contains('burger')){d.body.classList.toggle('open')}
 else if((a.getAttribute('href')||'').charAt(0)==='#'){e.preventDefault()}})})();`;
 
+// Sections only, for Studio's page fallback: links point at file paths
+// (e.g. "menu.html") and the caller scopes FRAGMENT_CSS to its own tokens.
+export function renderFragment(sections: Section[], paths: string[]): string {
+  const ctx: Ctx = { plan: normPlan({}, ""), slugs: new Set(paths) };
+  return sections
+    .map((s, i) => renderSection(s, ctx, i % 2 === 1))
+    .join("")
+    .replace(
+      /href="#" class="([^"]*)" data-nav="([^"]+)"/g,
+      'href="$2" class="$1"',
+    );
+}
+export const FRAGMENT_CSS = CSS;
+
 export function renderSite(
   plan: Plan,
   rawPages: SitePage[],

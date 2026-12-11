@@ -85,8 +85,15 @@ export const GeneratedSite: React.FC = () => {
   }
 
   // Ready.
-  if (site.mode === "custom") {
-    return <CustomSite slug={site.slug} name={site.name} chat={site.content} />;
+  if (site.mode === "custom" || site.mode === "studio") {
+    return (
+      <CustomSite
+        slug={site.slug}
+        name={site.name}
+        chat={site.content}
+        studio={site.mode === "studio"}
+      />
+    );
   }
   if ((site.mode === "html" || site.mode === "local") && site.html) {
     // Pro builds store the site's accent + greeting so the widget matches.
@@ -153,31 +160,120 @@ export const GeneratedSite: React.FC = () => {
   return <div style={centerBox}>Nothing to show yet.</div>;
 };
 
+// Studio pages keep visitor state (cart, theme, ...) between pages through
+// the host, because the sandboxed frame has no storage of its own.
+const STATE_KEYS = new Set(["cart", "wishlist", "theme", "lang", "cookie"]);
+const MAX_STATE_CHARS = 20_000;
+const KIT_URL = new URL(
+  import.meta.env.BASE_URL + "studio-kit/",
+  window.location.href,
+).href;
+const KIT_FILES = [
+  "zyntral-fx.css",
+  "zyntral-ui.css",
+  "zyntral-fx.js",
+  "zyntral-ui.js",
+];
+
+// The sandboxed (null-origin) frame may not load files from a local server
+// (Chrome blocks it), so the host fetches the kit once and inlines it.
+let kitPromise: Promise<Record<string, string>> | null = null;
+function loadKit(): Promise<Record<string, string>> {
+  kitPromise ??= Promise.all(
+    KIT_FILES.map((f) =>
+      fetch(KIT_URL + f).then((r) =>
+        r.ok ? r.text() : Promise.reject(new Error(f)),
+      ),
+    ),
+  )
+    .then((t) => Object.fromEntries(KIT_FILES.map((f, i) => [f, t[i]])))
+    .catch(() => ({})); // fall back to <script src>: content stays visible
+  return kitPromise;
+}
+function inlineKit(html: string, kit: Record<string, string>): string {
+  return html
+    .replace(
+      /<link rel="stylesheet" href="__ZKIT__\/([\w.-]+\.css)">/g,
+      (m, f: string) =>
+        kit[f] ? `<style>${kit[f].replace(/<\/style/gi, "<\\/style")}</style>` : m,
+    )
+    .replace(
+      /<script src="__ZKIT__\/([\w.-]+\.js)"><\/script>/g,
+      (m, f: string) =>
+        kit[f]
+          ? `<script>${kit[f].replace(/<\/script/gi, "<\\/script")}</script>`
+          : m,
+    )
+    .split("__ZKIT__/")
+    .join(KIT_URL);
+}
+
 // A custom site is a multi-file project. Each page is its own document; the
 // page's links post a message asking to load another file.
-const CustomSite: React.FC<{ slug: string; name: string; chat?: string }> = ({
-  slug,
-  name,
-  chat,
-}) => {
+const CustomSite: React.FC<{
+  slug: string;
+  name: string;
+  chat?: string;
+  studio?: boolean;
+}> = ({ slug, name, chat, studio }) => {
   const [path, setPath] = useState("index.html");
-  const page = useQuery(api.customBuild.getPage, { slug, path });
+  const customPage = useQuery(
+    api.customBuild.getPage,
+    studio ? "skip" : { slug, path },
+  );
+  const studioPage = useQuery(
+    api.studioBuild.getPage,
+    studio ? { slug, path } : "skip",
+  );
+  const page = studio ? studioPage : customPage;
+  // Plain mutable object (not state updates): saving cart/theme must not re-render.
+  const [state] = useState<Record<string, unknown>>(() => ({}));
+  const [kit, setKit] = useState<Record<string, string> | null>(null);
+  useEffect(() => {
+    if (studio) loadKit().then(setKit);
+  }, [studio]);
   // Keep showing the current page while the next one loads (or if a link
   // points at a file that does not exist).
-  const [shown, setShown] = useState<string | null>(null);
-  if (page?.html && page.html !== shown) setShown(page.html);
+  const [shown, setShown] = useState<{ src: string; html: string } | null>(
+    null,
+  );
+  if (page?.html && (!studio || kit) && page.html !== shown?.src) {
+    // State is read once per page load, so saving state never reloads the frame.
+    const html = studio
+      ? inlineKit(page.html, kit ?? {}).replace(
+            "{}/*ZSTATE*/",
+            // Function form: "$&" in a cart item name must stay literal.
+            () => JSON.stringify(state).replace(/</g, "\\u003c"),
+          )
+      : page.html;
+    setShown({ src: page.html, html });
+  }
   const frame = useRef<HTMLIFrameElement>(null);
 
   useEffect(() => {
     const onMsg = (e: MessageEvent) => {
       if (e.source !== frame.current?.contentWindow) return;
-      if (e.data?.type === "zyntral:nav" && typeof e.data.path === "string") {
-        setPath(e.data.path.slice(0, 80));
+      const d = e.data;
+      if (d?.type === "zyntral:nav" && typeof d.path === "string") {
+        setPath(d.path.slice(0, 80));
+      } else if (
+        d?.type === "zyntral:state" &&
+        STATE_KEYS.has(d.key) &&
+        typeof d.value === "string" &&
+        d.value.length <= MAX_STATE_CHARS
+      ) {
+        try {
+          state[d.key] = JSON.parse(d.value);
+        } catch {
+          /* ignore malformed state */
+        }
+      } else if (d?.type === "zyntral:error" && typeof d.message === "string") {
+        console.warn("[site]", d.message.slice(0, 300));
       }
     };
     window.addEventListener("message", onMsg);
     return () => window.removeEventListener("message", onMsg);
-  }, []);
+  }, [state]);
 
   let theme: { themeColor?: string; chatGreeting?: string } = {};
   try {
@@ -198,7 +294,7 @@ const CustomSite: React.FC<{ slug: string; name: string; chat?: string }> = ({
       <iframe
         ref={frame}
         title={name}
-        srcDoc={shown}
+        srcDoc={shown.html}
         // No allow-same-origin: generated code can't reach this app's origin.
         // Forms and modals are allowed because generated apps rely on them.
         sandbox="allow-scripts allow-forms allow-modals allow-popups allow-popups-to-escape-sandbox"

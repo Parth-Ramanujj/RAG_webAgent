@@ -97,6 +97,7 @@ export const create = mutation({
       v.literal("html"),
       v.literal("local"),
       v.literal("custom"),
+      v.literal("studio"),
     ),
     sources: v.array(sourceValidator),
   },
@@ -202,6 +203,25 @@ export const getBySlug = query({
   },
 });
 
+// Moves every site from one browser key to another. Knowing `fromKey` is the
+// proof of ownership (same as remove). Lets one person see all their sites in
+// every browser: copy the key in one browser, paste it in the other.
+export const claimSites = mutation({
+  args: { fromKey: v.string(), toKey: v.string() },
+  handler: async (ctx, args) => {
+    if (args.fromKey.length < 8 || args.toKey.length < 8 || args.toKey.length > 100) {
+      throw new ConvexError("Invalid site key.");
+    }
+    if (args.fromKey === args.toKey) return 0;
+    const rows = await ctx.db
+      .query("sites")
+      .withIndex("by_owner", (q) => q.eq("ownerKey", args.fromKey))
+      .take(200);
+    for (const r of rows) await ctx.db.patch(r._id, { ownerKey: args.toKey });
+    return rows.length;
+  },
+});
+
 export const listMine = query({
   args: { ownerKey: v.string() },
   handler: async (ctx, args) => {
@@ -210,7 +230,7 @@ export const listMine = query({
       .query("sites")
       .withIndex("by_owner", (q) => q.eq("ownerKey", args.ownerKey))
       .order("desc")
-      .take(50);
+      .take(200);
     return rows.map((r) => ({
       _id: r._id,
       slug: r.slug,
@@ -373,7 +393,7 @@ declare const process: { env: Record<string, string | undefined> };
 const AWAITING = "Awaiting local builder";
 const BUILDING = "Building locally";
 
-function checkWorkerSecret(secret: string | undefined): void {
+export function checkWorkerSecret(secret: string | undefined): void {
   const expected = process.env.WORKER_SECRET;
   // If no secret configured (pure local dev), allow. If configured, require it.
   if (expected && secret !== expected) {

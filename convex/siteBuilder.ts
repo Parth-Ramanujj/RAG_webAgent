@@ -171,7 +171,7 @@ const PLAN_SCHEMA = {
   ],
 };
 
-const PAGE_SCHEMA = {
+export const PAGE_SCHEMA = {
   type: "object",
   properties: {
     sections: {
@@ -226,14 +226,14 @@ const PAGE_SCHEMA = {
   required: ["sections"],
 };
 
-const PRO_SYSTEM =
+export const PRO_SYSTEM =
   "You are a senior brand strategist, conversion copywriter and web designer building a production-quality website. " +
   "Write specific, confident, benefit-led copy — never filler or lorem ipsum. " +
   "Use ONLY facts from the user's prompt and the source material. Never invent prices, plans, testimonials, " +
   "customer names, statistics, awards, addresses, phone numbers or emails. " +
   "Write all copy in the language the user's prompt is written in.";
 
-const SECTION_GUIDE =
+export const SECTION_GUIDE =
   `How to fill each section type:\n` +
   `- hero: eyebrow (short tag), heading (max 9 words; wrap 1-3 key words in *asterisks*), subheading (1-2 sentences), primaryCta, secondaryCta. On the home page also give items: 3 highlights {icon: one emoji, title, text}.\n` +
   `- features: eyebrow, heading, subheading, items: 3-6 {icon: one emoji, title, text (1-2 sentences)}.\n` +
@@ -400,6 +400,15 @@ export const build = internalAction({
       // outlast this one), with a larger slice of the sources as context.
       if (site.mode === "custom") {
         await ctx.scheduler.runAfter(0, internal.customBuild.start, {
+          siteId: args.siteId,
+          sources: digest(docs, 6_000, 24_000),
+        });
+        return;
+      }
+
+      // Studio mode: spec -> review -> design -> pages, in its own actions.
+      if (site.mode === "studio") {
+        await ctx.scheduler.runAfter(0, internal.studioBuild.plan, {
           siteId: args.siteId,
           sources: digest(docs, 6_000, 24_000),
         });

@@ -1,0 +1,881 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Zyntral Studio Kit — test page</title>
+    <link rel="stylesheet" href="zyntral-fx.css" />
+    <link rel="stylesheet" href="zyntral-ui.css" />
+    <style>
+      :root {
+        --c-bg: #0b0b12;
+        --c-surface: #161622;
+        --c-text: #f4f4f8;
+        --c-muted: #a1a1b5;
+        --c-primary: #8b5cf6;
+        --c-on-primary: #fff;
+        --c-accent: #22d3ee;
+        --c-border: #2a2a3c;
+        --radius: 12px;
+      }
+      body {
+        margin: 0;
+        font-family: system-ui, sans-serif;
+        background: var(--c-bg);
+        color: var(--c-text);
+        line-height: 1.5;
+      }
+      header.top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 12px 24px;
+        background: var(--c-bg);
+      }
+      header.top nav [data-ui-menu] {
+        display: flex;
+        gap: 16px;
+      }
+      header.top a {
+        color: inherit;
+      }
+      main {
+        max-width: 1100px;
+        margin: 0 auto;
+        padding: 24px;
+      }
+      section {
+        margin: 32px 0;
+        padding: 20px;
+        border: 1px solid var(--c-border);
+        border-radius: 12px;
+      }
+      section > h2 {
+        margin-top: 0;
+        font-size: 1rem;
+        color: var(--c-accent);
+        font-family: monospace;
+      }
+      .scene {
+        height: 260px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.6rem;
+        font-weight: 800;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+        gap: 12px;
+      }
+      .card {
+        padding: 16px;
+        background: var(--c-surface);
+        border-radius: 12px;
+      }
+      input,
+      select,
+      textarea {
+        display: block;
+        width: 100%;
+        padding: 8px;
+        margin: 4px 0 8px;
+        background: var(--c-surface);
+        color: inherit;
+        border: 1px solid var(--c-border);
+        border-radius: 8px;
+        box-sizing: border-box;
+      }
+      #results {
+        position: sticky;
+        top: 0;
+        z-index: 500;
+        background: #000;
+        padding: 12px 24px;
+        font-family: monospace;
+        font-size: 13px;
+        max-height: 40vh;
+        overflow: auto;
+      }
+      #results .ok {
+        color: #4ade80;
+      }
+      #results .bad {
+        color: #f87171;
+      }
+    </style>
+    <script>
+      const q = new URLSearchParams(location.search);
+      window.ZFX_CONFIG = {
+        palette: ["#8b5cf6", "#22d3ee", "#f472b6"],
+        motion: q.get("motion") || "rich",
+        transition: "fade",
+        forceFallback: q.has("nowebgl"),
+        reducedMotion: q.has("reduced"),
+        noFpsCheck: true,
+        progress: true,
+      };
+      window.ZUI_CONFIG = {
+        current: "test.html",
+        currency: "₹",
+        lang: q.get("lang") || "en",
+        pages: [
+          { path: "index.html", title: "Home" },
+          { path: "test.html", title: "Kit test" },
+        ],
+        search: [
+          {
+            path: "index.html",
+            title: "Home",
+            text: "Welcome to the bakery in Mumbai",
+          },
+          {
+            path: "menu.html",
+            title: "Menu",
+            text: "Almond croissant and vegan cakes",
+          },
+        ],
+        contact: {
+          email: "hello@example.com",
+          phone: "+91 98200 55512",
+          whatsapp: "919820055512",
+        },
+      };
+    </script>
+  </head>
+  <body>
+    <div id="results">running…</div>
+    <header class="top" data-ui="header">
+      <strong>Kit test</strong>
+      <nav data-ui="nav">
+        <button data-ui-menu-button aria-label="Menu">☰</button>
+        <div data-ui-menu>
+          <a href="index.html">Home</a><a href="test.html">Test</a>
+          <div data-ui="mega">
+            <button>More</button>
+            <div data-ui-mega-panel><a href="index.html">Mega link</a></div>
+          </div>
+          <span>Cart <span data-cart-count>0</span></span>
+        </div>
+      </nav>
+    </header>
+    <main>
+      <nav data-ui="breadcrumb"></nav>
+
+      <h1 data-fx="split">Every effect and component, mounted once</h1>
+
+      <section>
+        <h2>scene × 9 (data-fx="scene")</h2>
+        <div
+          class="grid"
+          style="grid-template-columns: repeat(auto-fill, minmax(300px, 1fr))"
+        >
+          <div class="scene" data-fx="scene" data-fx-scene="particles">
+            particles
+          </div>
+          <div class="scene" data-fx="scene" data-fx-scene="blob">blob</div>
+          <div class="scene" data-fx="scene" data-fx-scene="globe">globe</div>
+          <div class="scene" data-fx="scene" data-fx-scene="shapes">shapes</div>
+          <div class="scene" data-fx="scene" data-fx-scene="waves">waves</div>
+          <div class="scene" data-fx="scene" data-fx-scene="galaxy">galaxy</div>
+          <div class="scene" data-fx="scene" data-fx-scene="torus">torus</div>
+          <div class="scene" data-fx="scene" data-fx-scene="network">
+            network
+          </div>
+          <div
+            class="scene"
+            data-fx="scene"
+            data-fx-scene="orb"
+            data-fx-colors="#f59e0b,#ef4444,#fde68a"
+          >
+            orb
+          </div>
+        </div>
+      </section>
+
+      <section
+        data-fx="camera-story"
+        data-fx-scene="shapes"
+        style="min-height: 160vh"
+      >
+        <h2>camera-story</h2>
+        <p style="margin-top: 60vh">
+          Scroll-linked camera story text stays readable.
+        </p>
+      </section>
+
+      <section>
+        <h2>reveal / stagger / parallax / mask</h2>
+        <p data-fx="reveal" data-fx-type="slide">reveal slide</p>
+        <p data-fx="reveal" data-fx-type="blur">reveal blur</p>
+        <p data-fx="reveal" data-fx-type="clip">reveal clip</p>
+        <div class="grid" data-fx="stagger">
+          <div class="card">one</div>
+          <div class="card">two</div>
+          <div class="card">three</div>
+        </div>
+        <p data-fx="parallax" data-fx-speed="0.2">parallax layer</p>
+        <p data-fx="mask">mask reveal text</p>
+      </section>
+
+      <section data-fx="hscroll">
+        <div data-fx-track style="display: flex; gap: 16px">
+          <div class="card" style="min-width: 320px">h1</div>
+          <div class="card" style="min-width: 320px">h2</div>
+          <div class="card" style="min-width: 320px">h3</div>
+          <div class="card" style="min-width: 320px">h4</div>
+        </div>
+      </section>
+
+      <section>
+        <h2>counter / marquee / typewriter / svg-draw</h2>
+        <p>
+          <span data-fx="counter">2,100,000</span> views ·
+          <span data-fx="counter">1,50,000</span> ·
+          <span data-fx="counter">4.9</span>/5
+        </p>
+        <div data-fx="marquee" style="gap: 2rem; display: flex">
+          <span>Blender</span><span>Three.js</span><span>GSAP</span>
+        </div>
+        <p>
+          We build
+          <span
+            data-fx="typewriter"
+            data-fx-words="websites|3D films|motion systems"
+            >websites</span
+          >
+        </p>
+        <svg data-fx="svg-draw" width="200" height="60" viewBox="0 0 200 60">
+          <path
+            d="M5 50 C60 0 140 0 195 50"
+            stroke="#22d3ee"
+            stroke-width="3"
+            fill="none"
+          />
+        </svg>
+      </section>
+
+      <section>
+        <h2>magnetic / tilt / cursor / spotlight / glow / progress</h2>
+        <button class="zui-btn zui-btn-primary" data-fx="magnetic">
+          magnetic
+        </button>
+        <div class="card" data-fx="tilt" style="margin-top: 12px">
+          tilt card
+        </div>
+        <div class="card" data-fx="spotlight glow" style="margin-top: 12px">
+          spotlight + glow
+        </div>
+        <span data-fx="cursor"></span><span data-fx="progress"></span>
+      </section>
+
+      <section>
+        <h2>tabs</h2>
+        <div data-ui="tabs" id="t-tabs">
+          <div>
+            <button data-ui-tab>One</button><button data-ui-tab>Two</button>
+          </div>
+          <div data-ui-tab-panel>Panel one</div>
+          <div data-ui-tab-panel>Panel two</div>
+        </div>
+      </section>
+
+      <section>
+        <h2>accordion</h2>
+        <div data-ui="accordion" id="t-acc">
+          <details>
+            <summary>Question A</summary>
+            <div>Answer A</div>
+          </details>
+          <details>
+            <summary>Question B</summary>
+            <div>Answer B</div>
+          </details>
+        </div>
+      </section>
+
+      <section>
+        <h2>modal / drawer / lightbox</h2>
+        <button class="zui-btn" data-ui-open="t-modal" id="t-open">
+          Open modal
+        </button>
+        <button class="zui-btn" data-ui-open="t-drawer">Open drawer</button>
+        <div data-ui="modal" id="t-modal">
+          <h3>Modal title</h3>
+          <p>Modal body</p>
+        </div>
+        <div data-ui="drawer" id="t-drawer">
+          <h3>Drawer</h3>
+          <div data-ui="cart" data-ui-checkout="checkout.html"></div>
+        </div>
+        <div class="grid" data-ui="lightbox" id="t-lb">
+          <div class="card" data-ui-item data-caption="First">🎨</div>
+          <div class="card" data-ui-item data-caption="Second">🧊</div>
+        </div>
+      </section>
+
+      <section>
+        <h2>carousel / rotator / timeline / compare</h2>
+        <div data-ui="carousel" data-ui-per-view="2" id="t-car">
+          <div class="card">Slide 1</div>
+          <div class="card">Slide 2</div>
+          <div class="card">Slide 3</div>
+        </div>
+        <div data-ui="rotator" id="t-rot">
+          <blockquote>Quote one</blockquote>
+          <blockquote>Quote two</blockquote>
+        </div>
+        <ol data-ui="timeline">
+          <li>2019 founded</li>
+          <li>2024 award</li>
+        </ol>
+        <div data-ui="compare" data-ui-highlight="2">
+          <table>
+            <thead>
+              <tr>
+                <th></th>
+                <th>Basic</th>
+                <th>Pro</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>3D</td>
+                <td>—</td>
+                <td>✓</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section>
+        <h2>form (contact) + stepper</h2>
+        <form data-ui="form" data-ui-kind="contact" id="t-form">
+          <div data-ui="stepper" id="t-step">
+            <div data-ui-step data-title="You">
+              <label>Name <input name="name" required /></label
+              ><label>Email <input name="email" type="email" required /></label
+              ><button type="button" data-ui-next>Next</button>
+            </div>
+            <div data-ui-step data-title="Project">
+              <label
+                >Details
+                <textarea name="msg" required minlength="10"></textarea></label
+              ><button type="button" data-ui-prev>Back</button>
+            </div>
+          </div>
+          <button type="submit">Send</button>
+        </form>
+      </section>
+
+      <section>
+        <h2>booking / quote / newsletter / login</h2>
+        <form data-ui="form" data-ui-kind="booking" id="t-book">
+          <div
+            data-ui="booking"
+            data-ui-slots="12:00,13:00,19:00"
+            data-ui-closed="mon"
+          >
+            <label>Date <input type="date" name="date" required /></label>
+          </div>
+          <button type="submit">Book</button>
+        </form>
+        <form data-ui="form" data-ui-kind="quote" id="t-quote">
+          <div data-ui="quote" data-ui-base="1000">
+            <label><input type="checkbox" data-price="500" /> Extra A</label>
+            <select>
+              <option data-price="0">None</option>
+              <option data-price="2000">Plan</option>
+            </select>
+            <input type="number" data-rate="100" value="2" />
+            <p>Total: <strong data-ui-total></strong></p>
+          </div>
+          <button type="submit">Get quote</button>
+        </form>
+        <form data-ui="form" data-ui-kind="newsletter">
+          <input type="email" name="email" required /><button>Join</button>
+        </form>
+        <form data-ui="form" data-ui-kind="login">
+          <input type="email" required /><input
+            type="password"
+            required
+          /><button>Log in</button>
+        </form>
+      </section>
+
+      <section>
+        <h2>pricing</h2>
+        <div data-ui="pricing" id="t-price">
+          <div data-ui-billing>
+            <button data-value="monthly">Monthly</button
+            ><button data-value="yearly">Yearly</button>
+          </div>
+          <p>
+            ₹<span data-monthly="1,499" data-yearly="14,999">1,499</span
+            ><span data-ui-period>/month</span>
+          </p>
+        </div>
+      </section>
+
+      <section>
+        <h2>products + product + cart + wishlist + checkout</h2>
+        <div data-ui="products" id="t-prod">
+          <input data-ui-search placeholder="Search" /><select data-ui-sort>
+            <option value="">Sort</option>
+            <option value="price-asc">Price ↑</option>
+          </select>
+          <button data-ui-filter="all">All</button
+          ><button data-ui-filter="cake">Cakes</button>
+          <div class="grid" data-ui-grid>
+            <div
+              class="card"
+              data-product
+              data-name="Fudge Cake"
+              data-price="650"
+              data-category="cake"
+            >
+              Fudge Cake ₹650
+              <button data-add-to-cart data-name="Fudge Cake" data-price="650">
+                Add
+              </button>
+              <button data-add-to-wishlist="fudge" aria-label="Wishlist">
+                ♥
+              </button>
+            </div>
+            <div
+              class="card"
+              data-product
+              data-name="Croissant"
+              data-price="140"
+              data-category="bread"
+            >
+              Croissant ₹140
+              <button data-add-to-cart data-name="Croissant" data-price="140">
+                Add
+              </button>
+            </div>
+          </div>
+          <p data-ui-count></p>
+        </div>
+        <div
+          data-ui="product"
+          id="t-pd"
+          data-name="Banana Bread"
+          data-price="220"
+        >
+          <button data-ui-variant data-price="220">Small</button
+          ><button data-ui-variant data-price="400">Large</button>
+          <span data-ui-price>₹220</span> <input data-ui-qty value="1" />
+          <button data-add-to-cart data-name="Banana Bread">Add</button>
+        </div>
+        <p>
+          Wishlist: <span data-ui="wishlist" data-wishlist-count>0</span> ·
+          Total <span data-cart-total></span>
+        </p>
+        <div data-ui="checkout" id="t-co">
+          <form>
+            <input name="addr" required placeholder="Address" /><button>
+              Place order
+            </button>
+          </form>
+        </div>
+      </section>
+
+      <section>
+        <h2>
+          blog filter / search / theme / lang / cookie / countdown / map /
+          back-to-top
+        </h2>
+        <div data-ui="blog" id="t-blog">
+          <button data-ui-filter="all">All</button
+          ><button data-ui-filter="news">News</button>
+          <article data-category="news">News post</article>
+          <article data-category="tips">Tips post</article>
+        </div>
+        <div data-ui="search" id="t-search"><input /></div>
+        <button data-ui="theme-toggle" id="t-theme"></button>
+        <div data-ui="lang" id="t-lang">
+          <button data-lang="en">EN</button><button data-lang="gu">ગુ</button>
+        </div>
+        <p data-i18n="en">English text</p>
+        <p data-i18n="gu">ગુજરાતી લખાણ</p>
+        <div data-ui="cookie" id="t-cookie">We use no tracking cookies.</div>
+        <div
+          data-ui="countdown"
+          data-ui-to="2030-01-01T00:00:00"
+          id="t-cd"
+        ></div>
+        <div
+          data-ui="map"
+          data-ui-address="Hill Road, Bandra West, Mumbai"
+          id="t-map"
+          style="max-width: 420px"
+        ></div>
+        <button data-ui="back-to-top"></button>
+      </section>
+      <button data-chat>Ask on chat</button>
+    </main>
+
+    <script>
+      if (!q.has("nokit")) {
+        for (const src of ["zyntral-ui.js", "zyntral-fx.js"]) {
+          const s = document.createElement("script");
+          s.src = src;
+          s.async = false;
+          document.body.append(s);
+        }
+      }
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const $ = (s) => document.querySelector(s);
+      const results = [];
+      const check = (name, ok, note = "") =>
+        results.push({ name, ok: !!ok, note });
+      async function run() {
+        await wait(2500);
+        const kit = !q.has("nokit");
+        // Scroll through the page so scroll-triggered effects fire.
+        for (
+          let y = 0;
+          y < document.body.scrollHeight;
+          y += innerHeight * 0.7
+        ) {
+          scrollTo(0, y);
+          await wait(120);
+        }
+        scrollTo(0, 0);
+        await wait(1800);
+        if (!kit) {
+          const hidden = [...document.querySelectorAll("main *")].filter(
+            (n) =>
+              n.childElementCount === 0 &&
+              n.textContent.trim() &&
+              getComputedStyle(n).opacity === "0",
+          );
+          check(
+            "no-kit: all text visible",
+            hidden.length === 0,
+            hidden.length + " hidden",
+          );
+          check("no-kit: forms still present", document.forms.length >= 5);
+          return done();
+        }
+        check(
+          "kits loaded",
+          window.ZFX && window.ZUI,
+          `fx ${window.ZFX && ZFX.version} ui ${window.ZUI && ZUI.version} level=${window.ZFX && ZFX.level}`,
+        );
+        const used = (attr) =>
+          new Set(
+            [...document.querySelectorAll(`[${attr}]`)].flatMap((n) =>
+              n.getAttribute(attr).trim().split(/\s+/),
+            ),
+          );
+        const fxUsed = used("data-fx"),
+          uiUsed = used("data-ui");
+        ZFX.names().forEach((n) => check(`fx:${n} has a test`, fxUsed.has(n)));
+        ZUI.names().forEach((n) => check(`ui:${n} has a test`, uiUsed.has(n)));
+        ZFX.scenes().forEach((n) =>
+          check(
+            `scene:${n} has a test`,
+            document.querySelector(`[data-fx-scene="${n}"]`),
+          ),
+        );
+        document
+          .querySelectorAll("[data-fx]")
+          .forEach((n) =>
+            check(
+              `fx mounted: ${n.dataset.fx}${n.dataset.fxScene ? "/" + n.dataset.fxScene : ""}`,
+              n.dataset.zfxState && n.dataset.zfxState !== "error",
+              n.dataset.zfxState +
+                (n.dataset.zfxWhy ? " (" + n.dataset.zfxWhy + ")" : ""),
+            ),
+          );
+        document
+          .querySelectorAll("[data-ui]")
+          .forEach((n) =>
+            check(
+              `ui mounted: ${n.dataset.ui}`,
+              n.dataset.zuiState === "on",
+              n.dataset.zuiState,
+            ),
+          );
+        document
+          .querySelectorAll('[data-fx~="scene"]')
+          .forEach((n) =>
+            check(
+              `scene draws: ${n.dataset.fxScene}`,
+              n.querySelector("canvas.zfx-canvas") ||
+                n.classList.contains("zfx-fallback"),
+              n.classList.contains("zfx-fallback") ? "css fallback" : "webgl",
+            ),
+          );
+        const invisible = [
+          ...document.querySelectorAll(
+            '[data-fx~="reveal"],[data-fx~="stagger"] > *,[data-fx~="split"],[data-fx~="mask"]',
+          ),
+        ].filter((n) => {
+          scrollTo(0, n.getBoundingClientRect().top + scrollY - 100);
+          return false;
+        });
+        await wait(1500);
+        const hid = [
+          ...document.querySelectorAll(
+            '[data-fx~="reveal"],[data-fx~="stagger"] > *,[data-fx~="split"]',
+          ),
+        ].filter((n) => +getComputedStyle(n).opacity < 0.5);
+        check(
+          "revealed content is visible",
+          hid.length === 0 && invisible.length === 0,
+          hid.length + " still hidden",
+        );
+        // Interactions
+        const tabs = $("#t-tabs").querySelectorAll("[data-ui-tab]");
+        tabs[1].click();
+        check(
+          "tabs switch",
+          $("#t-tabs").querySelectorAll("[data-ui-tab-panel]")[1].hidden ===
+            false &&
+            $("#t-tabs").querySelectorAll("[data-ui-tab-panel]")[0].hidden ===
+              true,
+        );
+        const det = $("#t-acc").querySelectorAll("details");
+        det[0].open = true;
+        await wait(50);
+        det[1].open = true;
+        await wait(50);
+        check("accordion single-open", !det[0].open && det[1].open);
+        $("#t-open").click();
+        await wait(80);
+        check("modal opens", !$("#t-modal").hidden);
+        document.dispatchEvent(
+          new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+        );
+        await wait(300);
+        check(
+          "modal closes on Escape",
+          !$("#t-modal").classList.contains("is-open"),
+        );
+        $("#t-lb").querySelector("[data-ui-item]").click();
+        await wait(80);
+        check(
+          "lightbox opens",
+          document.querySelector(".zui-lightbox-view") &&
+            !document.querySelector(".zui-lightbox-view").hidden,
+        );
+        document.dispatchEvent(
+          new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+        );
+        await wait(300);
+        check(
+          "carousel controls",
+          $("#t-car").querySelectorAll(".zui-dot").length === 3,
+        );
+        const shownQ = () =>
+          [...$("#t-rot").querySelectorAll("blockquote")].findIndex(
+            (b) => !b.hidden,
+          );
+        const q0 = shownQ();
+        $("#t-rot").querySelector(".zui-next").click();
+        check("rotator advances", shownQ() !== q0 && shownQ() >= 0);
+        const form = $("#t-form");
+        form.requestSubmit();
+        await wait(50);
+        check(
+          "form blocks empty submit",
+          form.querySelectorAll(".zui-error:not([hidden])").length > 0 &&
+            !document.querySelector("#t-form + .zui-success"),
+        );
+        form.name.value = "Meera";
+        form.email.value = "meera@example.com";
+        form.querySelector("[data-ui-next]").click();
+        await wait(30);
+        check(
+          "stepper moves to step 2",
+          form.querySelectorAll("[data-ui-step]")[1].hidden === false,
+        );
+        form.msg.value = "A launch film for our earbuds";
+        form.requestSubmit();
+        await wait(50);
+        const ok = document.querySelector("#t-form + .zui-success");
+        check(
+          "form success + demo note + contact links",
+          ok &&
+            ok.querySelector(".zui-demo-note") &&
+            ok.querySelector('a[href^="mailto:"]') &&
+            ok.querySelector('a[href^="https://wa.me/"]') &&
+            ok.querySelector("[data-chat]"),
+        );
+        const book = $("#t-book");
+        check(
+          "booking renders slots",
+          book.querySelectorAll(".zui-slot").length === 3,
+        );
+        book.requestSubmit();
+        await wait(30);
+        check(
+          "booking requires date + slot",
+          book.querySelectorAll(".zui-error:not([hidden])").length >= 2,
+        );
+        const d = new Date(Date.now() + 864e5 * 3);
+        while (d.getDay() === 1) d.setDate(d.getDate() + 1);
+        // Local date, not toISOString(): UTC can be the day before (a closed Monday).
+        book.querySelector("input[type=date]").value =
+          `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+        book
+          .querySelector("input[type=date]")
+          .dispatchEvent(new Event("change"));
+        book.querySelectorAll(".zui-slot")[1].click();
+        book.requestSubmit();
+        await wait(30);
+        check(
+          "booking success shows slot",
+          (
+            document.querySelector("#t-book + .zui-success") || {}
+          ).textContent?.includes("13:00"),
+        );
+        const qt = $("#t-quote");
+        check(
+          "quote base total",
+          qt.querySelector("[data-ui-total]").textContent.replace(/\D/g, "") ===
+            "1200",
+        );
+        qt.querySelector("input[type=checkbox]").click();
+        qt.querySelector("select").selectedIndex = 1;
+        qt.querySelector("select").dispatchEvent(
+          new Event("change", { bubbles: true }),
+        );
+        check(
+          "quote recalculates",
+          qt.querySelector("[data-ui-total]").textContent.replace(/\D/g, "") ===
+            "3700",
+          qt.querySelector("[data-ui-total]").textContent,
+        );
+        $("#t-price").querySelector('[data-value="yearly"]').click();
+        check(
+          "pricing toggle",
+          $("#t-price").querySelector("[data-monthly]").textContent ===
+            "14,999" &&
+            $("#t-price").querySelector("[data-ui-period]").textContent ===
+              "/year",
+        );
+        $("#t-prod").querySelector('[data-ui-filter="cake"]').click();
+        check(
+          "products filter",
+          [...$("#t-prod").querySelectorAll("[data-product]")].filter(
+            (n) => !n.hidden,
+          ).length === 1,
+        );
+        $("#t-prod").querySelector('[data-ui-filter="all"]').click();
+        const srch = $("#t-prod").querySelector("[data-ui-search]");
+        srch.value = "crois";
+        srch.dispatchEvent(new Event("input"));
+        check(
+          "products search",
+          [...$("#t-prod").querySelectorAll("[data-product]")].filter(
+            (n) => !n.hidden,
+          ).length === 1,
+        );
+        srch.value = "";
+        srch.dispatchEvent(new Event("input"));
+        $("#t-prod").querySelector("[data-add-to-cart]").click();
+        $("#t-prod").querySelector("[data-add-to-cart]").click();
+        $("#t-pd").querySelectorAll("[data-ui-variant]")[1].click();
+        $("#t-pd").querySelector(".zui-qty button:last-child").click();
+        $("#t-pd").querySelector("[data-add-to-cart]").click();
+        check(
+          "cart count",
+          $("[data-cart-count]").textContent === "4",
+          $("[data-cart-count]").textContent,
+        );
+        check(
+          "cart total",
+          $("[data-cart-total]").textContent.replace(/\D/g, "") ===
+            String(650 * 2 + 400 * 2),
+          $("[data-cart-total]").textContent,
+        );
+        document.querySelector("#t-drawer [data-cart-dec]").click();
+        check("cart qty decrement", $("[data-cart-count]").textContent === "3");
+        $("[data-add-to-wishlist]").click();
+        check(
+          "wishlist toggle",
+          $("[data-wishlist-count]").textContent === "1",
+        );
+        check("checkout summary", $("#t-co .zui-cart-line"));
+        $("#t-co form").addr.value = "Bandra";
+        $("#t-co form").requestSubmit();
+        await wait(30);
+        check(
+          "checkout thank-you + cart cleared",
+          document.querySelector("#t-co .zui-success") &&
+            $("[data-cart-count]").textContent === "0",
+        );
+        $("#t-blog").querySelector('[data-ui-filter="news"]').click();
+        check(
+          "blog filter",
+          [...$("#t-blog").querySelectorAll("[data-category]")].filter(
+            (n) => !n.hidden,
+          ).length === 1,
+        );
+        const si = $("#t-search input");
+        si.value = "croissant";
+        si.dispatchEvent(new Event("input"));
+        check(
+          "site search",
+          $("#t-search").querySelectorAll(".zui-results a").length === 1,
+        );
+        const before = document.documentElement.dataset.theme;
+        $("#t-theme").click();
+        check(
+          "theme toggle",
+          document.documentElement.dataset.theme !== before,
+        );
+        $("#t-lang").querySelector('[data-lang="gu"]').click();
+        check(
+          "language switch",
+          document.querySelector('[data-i18n="en"]').hidden &&
+            !document.querySelector('[data-i18n="gu"]').hidden,
+        );
+        $("#t-cookie").querySelector("[data-ui-accept]").click();
+        check("cookie notice dismiss", !document.getElementById("t-cookie"));
+        check(
+          "countdown renders",
+          $("#t-cd").querySelectorAll(".zui-cd").length === 4,
+        );
+        check(
+          "map placeholder + link",
+          $("#t-map svg") &&
+            $("#t-map a").href.startsWith(
+              "https://www.google.com/maps/search/",
+            ),
+        );
+        done();
+      }
+      function done() {
+        const fail = results.filter((r) => !r.ok);
+        window.__ZKIT_RESULT = {
+          pass: results.length - fail.length,
+          fail: fail.length,
+          failed: fail,
+          all: results,
+        };
+        document.getElementById("results").innerHTML =
+          `<strong>${results.length - fail.length}/${results.length} passed</strong> ${q.toString() ? "(" + q.toString() + ")" : ""}<br>` +
+          results
+            .map(
+              (r) =>
+                `<div class="${r.ok ? "ok" : "bad"}">${r.ok ? "✔" : "✘"} ${r.name} <span style="opacity:.6">${r.note}</span></div>`,
+            )
+            .join("");
+      }
+      addEventListener("load", () =>
+        run().catch((e) => {
+          check("test runner", false, e.message);
+          done();
+        }),
+      );
+    </script>
+  </body>
+</html>

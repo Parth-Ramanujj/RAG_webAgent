@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useState } from "react";
 import { useMutation, useQuery } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import {
@@ -10,10 +10,12 @@ import {
   Loader,
 } from "lucide-react";
 import type { Id } from "../../convex/_generated/dataModel";
+import { StudioPlanPanel } from "./StudioPlanPanel";
 
-type Mode = "template" | "html" | "local" | "custom";
+type Mode = "studio" | "template" | "html" | "local" | "custom";
 
 const MODE_LABELS: Record<Mode, string> = {
+  studio: "Studio build — AI designs from your prompt (3D + motion) · Recommended",
   html: "Full website — multi-page (Pro)",
   custom: "Custom build — AI codes your prompt",
   template: "Quick one-page site",
@@ -47,20 +49,39 @@ function siteUrl(slug: string): string {
 }
 
 export const SiteBuilder: React.FC = () => {
-  const ownerKey = useMemo(() => getOwnerKey(), []);
+  const [ownerKey, setOwnerKey] = useState(getOwnerKey);
+  const [keyInput, setKeyInput] = useState("");
+  const [keyMsg, setKeyMsg] = useState<string | null>(null);
   const [name, setName] = useState("");
   const [prompt, setPrompt] = useState("");
-  const [mode, setMode] = useState<Mode>("html");
+  const [mode, setMode] = useState<Mode>("studio");
   const [pastedText, setPastedText] = useState("");
   const [sources, setSources] = useState<Source[]>([]);
   const [urlInput, setUrlInput] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [lastSlug, setLastSlug] = useState<string | null>(null);
+  const [panelId, setPanelId] = useState<Id<"sites"> | null>(null);
 
   const mySites = useQuery(api.sites.listMine, { ownerKey }) || [];
   const createSite = useMutation(api.sites.create);
   const removeSite = useMutation(api.sites.remove);
+  const claimSites = useMutation(api.sites.claimSites);
+
+  // Use the key from another browser here; this browser's sites move with it.
+  const applyKey = async () => {
+    const k = keyInput.trim();
+    if (k.length < 8) return setKeyMsg("That key is too short.");
+    try {
+      const moved = await claimSites({ fromKey: ownerKey, toKey: k });
+      localStorage.setItem(OWNER_KEY_NAME, k);
+      setOwnerKey(k);
+      setKeyInput("");
+      setKeyMsg(`Done. This browser now uses that key${moved ? ` (${moved} site${moved > 1 ? "s" : ""} moved over)` : ""}.`);
+    } catch (e) {
+      setKeyMsg(e instanceof Error ? e.message : "Could not switch key.");
+    }
+  };
   const generateUploadUrl = useMutation(api.sites.generateUploadUrl);
 
   const addPastedText = () => {
@@ -146,6 +167,7 @@ export const SiteBuilder: React.FC = () => {
         sources: finalSources,
       });
       setLastSlug(res.slug);
+      if (mode === "studio") setPanelId(res.siteId);
       setSources([]);
       setPastedText("");
       setPrompt("");
@@ -201,7 +223,7 @@ export const SiteBuilder: React.FC = () => {
             flexWrap: "wrap",
           }}
         >
-          {(["html", "custom", "template", "local"] as Mode[]).map((m) => (
+          {(["studio", "html", "custom", "template", "local"] as Mode[]).map((m) => (
             <button
               key={m}
               onClick={() => setMode(m)}
@@ -224,6 +246,15 @@ export const SiteBuilder: React.FC = () => {
             </button>
           ))}
         </div>
+        {mode === "studio" && (
+          <div style={{ ...muted(), fontSize: "0.72rem", marginBottom: 20 }}>
+            AI writes a plan you can review for 60 seconds, then designs the
+            brand and codes every page with our tested 3D, motion and
+            interaction kits (menus, forms, cart, booking, pricing…). Every
+            page is checked and repaired, so nothing ships broken. Takes a few
+            minutes.
+          </div>
+        )}
         {mode === "html" && (
           <div style={{ ...muted(), fontSize: "0.72rem", marginBottom: 20 }}>
             AI plans the site, writes 3–5 pages from your data, and renders them
@@ -403,10 +434,34 @@ export const SiteBuilder: React.FC = () => {
             </a>
           </div>
         )}
+        {panelId && <StudioPlanPanel ownerKey={ownerKey} siteId={panelId} />}
       </div>
 
       <div style={card()}>
         <h3 style={h3()}>My sites ({mySites.length})</h3>
+        <div style={{ ...muted(), marginBottom: 12 }}>
+          Your sites are saved on the server under this browser's site key. To see the same sites in
+          another browser (or the desktop app), copy the key here and paste it there.
+          <div style={{ display: "flex", gap: 8, marginTop: 8, flexWrap: "wrap" }}>
+            <code style={{ ...input(), flex: "1 1 220px", fontSize: "0.72rem", overflow: "hidden" }}>{ownerKey}</code>
+            <button style={{ ...iconBtn(), width: "auto", padding: "0 10px" }} onClick={() => navigator.clipboard.writeText(ownerKey)}>
+              Copy key
+            </button>
+          </div>
+          <div style={{ display: "flex", gap: 8, marginTop: 8, flexWrap: "wrap" }}>
+            <input
+              style={{ ...input(), flex: "1 1 220px" }}
+              value={keyInput}
+              onChange={(e) => setKeyInput(e.target.value)}
+              placeholder="Paste a site key from another browser"
+              aria-label="Site key from another browser"
+            />
+            <button style={{ ...iconBtn(), width: "auto", padding: "0 10px" }} onClick={applyKey} disabled={!keyInput.trim()}>
+              Use this key
+            </button>
+          </div>
+          {keyMsg && <div style={{ marginTop: 6 }}>{keyMsg}</div>}
+        </div>
         {mySites.length === 0 && (
           <div style={muted()}>Nothing yet. Build one above.</div>
         )}
@@ -461,6 +516,15 @@ export const SiteBuilder: React.FC = () => {
               >
                 <ExternalLink size={14} />
               </a>
+              {s.mode === "studio" && (
+                <button
+                  onClick={() => setPanelId(s._id)}
+                  style={{ ...iconBtn(), width: "auto", padding: "0 8px", fontSize: "0.72rem" }}
+                  title="Plan and fallback pages"
+                >
+                  plan
+                </button>
+              )}
               <button
                 onClick={() => copyLink(s.slug)}
                 style={{

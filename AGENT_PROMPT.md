@@ -37,11 +37,12 @@ npx convex env set NVIDIA_API_KEY <key>    # optional reranker
 
 Never print, commit or zip `.env.local` or any key. `backup-*.zip` contains `.env.local` — do not share or commit it.
 
-## The four build modes (user picks one in `src/components/SiteBuilder.tsx`)
+## The five build modes (user picks one in `src/components/SiteBuilder.tsx`)
 
 | Mode value | UI label | How it works |
 |---|---|---|
-| `html` (default) | Full website — multi-page (Pro) | AI writes structured JSON only (plan → sections per page). A hand-written deterministic design system in `convex/lib/siteRender.ts` renders one HTML doc with a JS router for 3–5 pages. ~6 AI calls, ~20 s. |
+| `studio` (default, first) | Studio build — AI designs from your prompt (3D + motion) | "AI decides, tested kits execute." `convex/studioBuild.ts`: `plan` (Site Spec, merged with the industry checklist in `convex/lib/studioDefaults.ts`) → 60 s plan review (`src/components/StudioPlanPanel.tsx`, `approvePlan`, auto-continue) → `design` (tokens → `styles.css` via `convex/lib/studioDesign.ts`, contrast fix, CSS sanitizer) → `pages` (batches of 3, JSON `{html,css,js}`, validator `convex/lib/studioValidate.ts` + one repair call). Pages only pick effects/components through `data-fx` / `data-ui`; the hand-written kits in `studio-kit/` (built to `public/studio-kit/` by `npm run build:kit`; catalogue in `convex/lib/studioKit.ts`, `node scripts/check-kit.mjs` keeps them in sync) do the 3D (three.js), motion (GSAP, Lenis), cart, checkout, forms, tabs, etc. |
+| `html` | Full website — multi-page (Pro) | AI writes structured JSON only (plan → sections per page). A hand-written deterministic design system in `convex/lib/siteRender.ts` renders one HTML doc with a JS router for 3–5 pages. ~6 AI calls, ~20 s. |
 | `custom` | Custom build — AI codes your prompt | AI acts like a coding agent: plans up to 100 pages, writes shared `styles.css` / header / footer / `script.js`, then codes each page as its own HTML file in batches of 3. Pipeline in `convex/customBuild.ts`, pure helpers in `convex/lib/customSite.ts`. One AI call per page. |
 | `template` | Quick one-page site | AI fills a fixed JSON schema; a React template renders it. |
 | `local` | Local generator (advanced) | A job is queued; `scripts/site-worker.mjs` on the user's machine runs a command from `SITE_GENERATOR_CMD` and uploads the HTML. See `WORKER.md`. |
@@ -53,6 +54,7 @@ Never print, commit or zip `.env.local` or any key. `backup-*.zip` contains `.en
 - `convex/siteBuilder.ts` — `build` internalAction: sources → text → `chunkText` (`convex/lib/chunk.ts`) → embed → save chunks → generate site by mode. Also public `chat` action: embed question → `ctx.vectorSearch` filtered by site → rerank → answer only from context.
 - `convex/customBuild.ts` — `start` (plan + shared files), `pages` (codes the next 3 pending pages, reschedules itself to stay under Convex's 10-minute action limit), `getPage` public query `{slug, path}` that returns one composed HTML page.
 - `src/pages/GeneratedSite.tsx` — `/site/:slug`. html/local modes: sandboxed `srcdoc` iframe. custom mode: `CustomSite` component loads one page at a time via `getPage` and listens for `postMessage` navigation.
+- Studio fallbacks: page ladder recorded in `site_files.fallbackLevel` (1 AI page, 2 repaired, 3 simple sections, 4 Pro renderer, 5 simple page; levels 4–5 still get live cart/checkout/form components); Gemini → Groq; global `ai_rate` limiter (`GEMINI_RPM`, default 10) and a per-site call/time budget; `watchdog` kicks a stuck build at 6 min and finishes it at 12 min. "Retry these pages" = `retryFallbackPages`. Optional visual QA: `SITE_VISUAL_QA=1` in the worker (needs the `playwright` package, otherwise skipped) → `claimQaJob` / `reportQa`, failing pages rebuilt once with the QA notes.
 - `src/components/SiteChatWidget.tsx` — the one chatbot UI, used by every mode. Renders answers as text, never HTML.
 - `scripts/dev-all.mjs`, `scripts/site-worker.mjs` — dev orchestration and the local worker.
 
@@ -60,7 +62,8 @@ Never print, commit or zip `.env.local` or any key. `backup-*.zip` contains `.en
 
 - **Iframe security:** generated sites run in `sandbox` iframes **without `allow-same-origin`**, so generated code cannot reach Zyntral's origin or the admin session token. Never add `allow-same-origin`.
 - Inside the sandbox `localStorage` throws, so `composePage` injects an in-memory storage shim. Generated-app data resets on reload — known limit.
-- Iframe ↔ host bridge messages: `zyntral:nav` (custom-mode page change) and `zyntral:open-chat` (any element with `data-chat` opens the chatbot with a prefilled question). The host only accepts messages from its own iframe's `contentWindow`.
+- **Kit files are inlined by the host** (`loadKit`/`inlineKit` in `GeneratedSite.tsx`): Chrome blocks a null-origin sandbox from loading localhost files. Studio page JS may not use fetch/storage/eval/alert/location or handle forms — the validator rejects it (an AI checkout script once navigated the frame away).
+- Iframe ↔ host bridge messages: `zyntral:nav` (custom-mode page change), `zyntral:state` (studio cart/theme/lang kept across pages, re-injected as `window.__ZSTATE`), `zyntral:error` (logged only) and `zyntral:open-chat` (any element with `data-chat` opens the chatbot with a prefilled question). The host only accepts messages from its own iframe's `contentWindow`.
 - Gemini structured output **drops fields not listed in `required`** — keep every schema field required.
 - The user's free Gemini key: only `gemini-2.5-flash` is fast and reliable. Rate limits are tight; custom builds retry a failed page up to 4 times (20 s delay), then ship a simple fallback page.
 - Groq `max_tokens` is clamped to 8000 (Groq counts it against tokens-per-minute).
@@ -74,17 +77,20 @@ Never print, commit or zip `.env.local` or any key. `backup-*.zip` contains `.en
 npx tsc -b
 npx tsc -p convex --noEmit
 npm run lint
-node -e "import('./convex/lib/siteRender.ts').then(m=>m.checkSiteRender())"
-node -e "import('./convex/lib/customSite.ts').then(m=>m.checkCustomSite())"
+node scripts/selfcheck.mjs siteRender:checkSiteRender customSite:checkCustomSite
+node scripts/selfcheck.mjs studioDesign:checkStudioDesign studioValidate:checkStudioValidate studioDefaults:checkStudioDefaults
+node scripts/check-kit.mjs
+# kit test page: /studio-kit/test.html (also ?nowebgl, ?reduced, ?nokit) → all passed
 ```
 
-Known: `convex/gemini.ts` has 5 old `no-explicit-any` lint errors; everything else should be clean. For UI changes, run `npm run dev`, build a real site from the Workspace → Site Builder tab, open `/site/<slug>`, and ask the chatbot a question whose answer appears only in your source text.
+Known: lint has older errors in files outside the site builder (AdminPortal, gemini.ts, contacts.ts, etc.); don't add new ones. For UI changes, run `npm run dev`, build a real site from the Workspace → Site Builder tab, open `/site/<slug>`, and ask the chatbot a question whose answer appears only in your source text.
 
 ## Current state
 
 - All of the above works and was tested end to end (Pro sites in ~20 s; custom builds of 1, 12 and 31 pages; delete during a build leaves no rows).
-- Not yet tested: a full 100-page custom build, non-English copy.
-- Work is uncommitted on `main` — check `git status` before you start and don't overwrite it.
+- Studio tested end to end: Gujarati restaurant, SaaS (pricing toggle, blog filter, stepper), cinematic portfolio, e-commerce (filter/sort/search, cart across pages, demo checkout); Groq-only build; no-AI build (all level-5 pages, still working cart/checkout); delete mid-build.
+- Not yet tested: a full 100-page build, Playwright visual QA with the package installed.
+- Studio work is on branch `studio-build` — check `git status` before you start and don't overwrite it.
 - Not built yet: user accounts, editing a generated site, ZIP download / custom domains, streaming chat answers, multi-page URL crawling.
 
 ## How to work with the owner

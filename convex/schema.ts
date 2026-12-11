@@ -83,7 +83,7 @@ export default defineSchema({
     ownerKey: v.string(), // anonymous browser key (localStorage uuid)
     name: v.string(),
     prompt: v.string(),
-    mode: v.string(), // 'template' | 'html' | 'local' | 'custom'
+    mode: v.string(), // 'template' | 'html' | 'local' | 'custom' | 'studio'
     status: v.string(), // 'processing' | 'ready' | 'failed'
     stage: v.string(), // short progress text for UI
     error: v.optional(v.string()),
@@ -92,6 +92,21 @@ export default defineSchema({
     builderContext: v.optional(v.string()), // local-mode: prompt+docs for the worker
     pagesTotal: v.optional(v.number()), // custom-mode progress counters
     pagesDone: v.optional(v.number()),
+    // --- studio mode ---
+    spec: v.optional(v.string()), // Site Spec JSON
+    designTokens: v.optional(v.string()), // DesignTokens JSON
+    motionLevel: v.optional(v.string()),
+    phase: v.optional(v.string()), // 'plan' | 'review' | 'design' | 'pages' | 'done'
+    reviewUntil: v.optional(v.number()),
+    budget: v.optional(
+      v.object({
+        calls: v.number(),
+        maxCalls: v.number(),
+        deadline: v.number(),
+      }),
+    ),
+    lastProgressAt: v.optional(v.number()),
+    qaStatus: v.optional(v.string()), // 'pending' | 'running' | 'done' | 'skipped'
     createdAt: v.number(),
   })
     .index("by_slug", ["slug"])
@@ -123,7 +138,17 @@ export default defineSchema({
     brief: v.optional(v.string()), // page build spec from the plan
     attempts: v.number(),
     content: v.string(),
+    // studio: 1 = AI page, 2 = after repair, 3 = simpler sections,
+    // 4 = Pro renderer, 5 = simple on-brand page
+    fallbackLevel: v.optional(v.number()),
+    validationErrors: v.optional(v.string()),
+    qaNotes: v.optional(v.string()),
   })
     .index("by_site_and_path", ["siteId", "path"])
     .index("by_site_and_status", ["siteId", "status"]),
+  // Global per-minute AI call counter (free-tier Gemini limits).
+  ai_rate: defineTable({ window: v.number(), count: v.number() }).index(
+    "by_window",
+    ["window"],
+  ),
 });

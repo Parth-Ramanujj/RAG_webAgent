@@ -209,7 +209,7 @@ export const start = internalAction({
 });
 
 // Source excerpts most relevant to one page, from the site's knowledge base.
-async function relevantExcerpts(
+export async function relevantExcerpts(
   ctx: ActionCtx,
   siteId: Id<"sites">,
   topic: string,

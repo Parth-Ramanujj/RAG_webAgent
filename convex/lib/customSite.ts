@@ -144,7 +144,7 @@ var h=a.getAttribute('href')||'';
 if(h.charAt(0)==='#'||h===''){e.preventDefault();var t=h.length>1&&document.getElementById(h.slice(1));if(t)t.scrollIntoView({behavior:'smooth'})}
 else if(/^(https?:|mailto:|tel:)/i.test(h)||h.slice(0,2)==='//'){a.target='_blank';a.rel='noopener noreferrer'}
 else if(ext(h)){e.preventDefault()}
-else{e.preventDefault();var p=page(h);if(p===cur)window.scrollTo(0,0);else parent.postMessage({type:'zyntral:nav',path:p},'*')}});
+else{e.preventDefault();var p=page(h);if(p===cur){window.scrollTo(0,0);return}var go=function(){parent.postMessage({type:'zyntral:nav',path:p},'*')};if(window.ZFX&&ZFX.leave){try{ZFX.leave(go)}catch(_){go()}}else go()}});
 document.addEventListener('submit',function(e){if(!e.defaultPrevented)e.preventDefault()});
 function bgFix(){var d=document.documentElement,b=document.body;if(!b)return;function op(s){return s.backgroundImage!=='none'||!/^(transparent|rgba\\(0, 0, 0, 0\\))$/.test(s.backgroundColor)}
 if(!op(getComputedStyle(d))||!op(getComputedStyle(b)))return;
@@ -174,6 +174,48 @@ export function composePage(o: {
     `<title>${esc(o.title)}${o.title === o.name ? "" : ` — ${esc(o.name)}`}</title>` +
     `<script>${STORAGE_SHIM}</script><style>${css}</style></head><body>` +
     `${o.header}\n${main}\n${o.footer}` +
+    `<script>${js}</script><script>${bridge(o.path)}</script></body></html>`
+  );
+}
+
+// Studio pages: same shell plus the tested kits. "__ZKIT__/" is swapped by the
+// host for the app's own studio-kit/ URL; "{}/*ZSTATE*/" for the visitor's
+// cart/theme/... state carried between pages.
+export function composeStudioPage(o: {
+  name: string;
+  lang: string;
+  scheme: string;
+  title: string;
+  path: string;
+  fontsHref: string;
+  css: string;
+  header: string;
+  footer: string;
+  js: string;
+  body: string;
+  fx: Record<string, unknown>;
+  ui: Record<string, unknown>;
+}): string {
+  const css = o.css.replace(/<\/style/gi, "<\\/style");
+  const json = (v: unknown) => JSON.stringify(v).replace(/</g, "\\u003c");
+  // A broken page script must never take the kits or the bridge down with it.
+  const js = o.js.trim()
+    ? `try{${o.js.replace(/<\/script/gi, "<\\/script")}\n}catch(e){parent.postMessage({type:'zyntral:error',message:String(e&&e.message||e).slice(0,300)},'*')}`
+    : "";
+  const main = /<main[\s>]/i.test(o.body)
+    ? o.body
+    : `<main id="main">${o.body}</main>`;
+  return (
+    `<!doctype html><html lang="${esc(o.lang)}" data-theme="${esc(o.scheme)}"><head><meta charset="utf-8">` +
+    `<meta name="viewport" content="width=device-width,initial-scale=1">` +
+    `<title>${esc(o.title)}${o.title === o.name ? "" : ` — ${esc(o.name)}`}</title>` +
+    `<script>${STORAGE_SHIM}window.__ZSTATE={}/*ZSTATE*/;window.ZFX_CONFIG=${json(o.fx)};window.ZUI_CONFIG=${json(o.ui)};` +
+    `window.addEventListener('error',function(e){parent.postMessage({type:'zyntral:error',message:String(e.message||'error').slice(0,300)},'*')});</script>` +
+    `<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="${esc(o.fontsHref)}">` +
+    `<link rel="stylesheet" href="__ZKIT__/zyntral-fx.css"><link rel="stylesheet" href="__ZKIT__/zyntral-ui.css">` +
+    `<style>${css}</style></head><body>` +
+    `<a class="zui-skip" href="#main">Skip to content</a>${o.header}\n${main}\n${o.footer}` +
+    `<script src="__ZKIT__/zyntral-fx.js"></script><script src="__ZKIT__/zyntral-ui.js"></script>` +
     `<script>${js}</script><script>${bridge(o.path)}</script></body></html>`
   );
 }

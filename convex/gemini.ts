@@ -39,12 +39,25 @@ async function gfetchOnce(path: string, body: unknown): Promise<Response> {
   }
 }
 
+// How long the server asked us to wait: Retry-After header or the
+// RetryInfo "retryDelay": "23s" in a 429 body. Capped so actions stay short.
+export function serverDelayMs(header: string | null, body: string): number {
+  const h = Number(header);
+  if (Number.isFinite(h) && h > 0) return Math.min(h * 1000, 30_000);
+  const m = body.match(/"retryDelay"\s*:\s*"(\d+(?:\.\d+)?)s"/);
+  return m ? Math.min(Number(m[1]) * 1000, 30_000) : 0;
+}
+
 // Retries on transient statuses (429 rate-limit, 5xx overload, network abort).
-// Three attempts with exponential backoff; permanent 4xx errors fail fast.
+// Three attempts with jittered backoff (or the server's own delay); permanent
+// 4xx errors fail fast.
 async function gfetch(path: string, body: unknown): Promise<any> {
   const delays = [0, 1500, 4000];
   let lastErr: unknown;
-  for (const wait of delays) {
+  let asked = 0;
+  for (const base of delays) {
+    const wait =
+      Math.max(base, asked) * (base ? 0.75 + Math.random() * 0.5 : 1);
     if (wait) await new Promise((r) => setTimeout(r, wait));
     try {
       const res = await gfetchOnce(path, body);
@@ -55,6 +68,7 @@ async function gfetch(path: string, body: unknown): Promise<any> {
         `Gemini ${path} failed: ${res.status} ${txt.slice(0, 500)}`,
       );
       if (!transient) throw err;
+      asked = serverDelayMs(res.headers.get("retry-after"), txt);
       lastErr = err;
     } catch (e) {
       // AbortError (timeout) is transient; TypeErrors (network) too.
@@ -161,11 +175,14 @@ export async function generateJson<T = unknown>(
   prompt: string,
   responseSchema: unknown,
   systemInstruction?: string,
+  // groqHint: extra instruction for the Groq fallback (smaller context and
+  // output limits, e.g. "use at most 4 sections").
+  opts: { noFallback?: boolean; groqHint?: string; temperature?: number } = {},
 ): Promise<T> {
   const body: any = {
     contents: [{ role: "user", parts: [{ text: prompt }] }],
     generationConfig: {
-      temperature: 0.4,
+      temperature: opts.temperature ?? 0.4,
       responseMimeType: "application/json",
       responseSchema,
     },
@@ -181,11 +198,11 @@ export async function generateJson<T = unknown>(
     if (!text) throw new Error("Gemini JSON: empty response");
     return parseJsonLoose<T>(text);
   } catch (err) {
-    if (!hasGroq()) throw err;
+    if (!hasGroq() || opts.noFallback) throw err;
     return withCause(err, () =>
       groqGenerateJson<T>(
         systemInstruction,
-        prompt,
+        opts.groqHint ? `${prompt}\n\n${opts.groqHint}` : prompt,
         JSON.stringify(responseSchema, null, 2),
       ),
     );

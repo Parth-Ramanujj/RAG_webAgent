@@ -9,6 +9,8 @@
 //   SITE_GENERATOR_CMD(optional) shell command to generate the site; see WORKER.md.
 //                     Gets $SITE_CONTEXT_FILE (prompt+docs) and must write $SITE_OUT_DIR/index.html.
 //                     If unset, a built-in placeholder generator runs so you can test the pipeline.
+//   SITE_VISUAL_QA=1  (optional) check finished Studio sites in a headless browser
+//                     (needs the "playwright" package; skipped silently without it).
 
 import { ConvexHttpClient } from "convex/browser";
 import { api } from "../convex/_generated/api.js";
@@ -127,6 +129,86 @@ async function tick() {
   return true;
 }
 
+// --- Visual QA for Studio sites -------------------------------------------
+// Loads every page at desktop and phone width and reports: horizontal
+// overflow, script errors, and a hero that is not visible within 1 s.
+// Failing pages get one rebuild with the notes in their prompt.
+let playwright = null;
+if (process.env.SITE_VISUAL_QA === "1") {
+  playwright = await import("playwright").catch(() => null);
+  console.log(playwright ? "[qa] visual QA on" : "[qa] playwright not installed: visual QA skipped");
+}
+
+function inlineKit(html) {
+  const kit = (f) => readFileSync(join(ROOT, "public", "studio-kit", f), "utf8");
+  return html
+    .replace(/<link rel="stylesheet" href="__ZKIT__\/([\w.-]+\.css)">/g, (_, f) => `<style>${kit(f)}</style>`)
+    .replace(/<script src="__ZKIT__\/([\w.-]+\.js)"><\/script>/g, (_, f) => `<script>${kit(f)}</script>`)
+    .replace("{}/*ZSTATE*/", "{}");
+}
+
+export async function checkPage(browser, html) {
+  const notes = [];
+  for (const [label, width, height] of [["desktop", 1280, 800], ["phone", 390, 844]]) {
+    const page = await browser.newPage({ viewport: { width, height } });
+    const errors = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+    try {
+      // Generated code runs with no network: it may only use what is inlined.
+      await page.route("**/*", (r) => (/^https:\/\/fonts\.(googleapis|gstatic)\.com\//.test(r.request().url()) ? r.continue() : r.abort()));
+      await page.setContent(inlineKit(html), { waitUntil: "load", timeout: 15000 });
+      await page.waitForTimeout(1000);
+      const r = await page.evaluate(() => {
+        const W = innerWidth;
+        const off = [...document.querySelectorAll("main *, footer *")].filter((e) => {
+          const b = e.getBoundingClientRect();
+          return b.width > 0 && b.right > W + 2 && !e.closest('[data-fx~="marquee"],[data-fx~="hscroll"],.zfx-w');
+        });
+        const hero = document.querySelector("main > :first-child");
+        const hb = hero && hero.getBoundingClientRect();
+        const heroOk = !!hero && hb.top < innerHeight && hb.height > 40 && hero.innerText.trim().length > 0 &&
+          parseFloat(getComputedStyle(hero.querySelector("h1,h2") || hero).opacity) > 0.3;
+        return {
+          off: off.slice(0, 3).map((e) => `<${e.tagName.toLowerCase()} class="${(e.className && e.className.baseVal === undefined ? e.className : "").slice(0, 40)}">`),
+          heroOk,
+        };
+      });
+      if (r.off.length) notes.push(`${label}: content wider than the screen (${r.off.join(", ")}); make it fit ${width}px`);
+      if (!r.heroOk) notes.push(`${label}: the first section is not visible within 1 second; keep it readable without waiting for animations`);
+      if (errors.length) notes.push(`${label}: script errors: ${[...new Set(errors)].slice(0, 2).join(" | ").slice(0, 200)}`);
+    } catch (e) {
+      notes.push(`${label}: page failed to load (${String(e.message).slice(0, 120)})`);
+    } finally {
+      await page.close();
+    }
+  }
+  return notes.join("; ");
+}
+
+async function qaTick() {
+  if (!playwright) return false;
+  const job = await client.mutation(api.studioBuild.claimQaJob, { secret: SECRET });
+  if (!job) return false;
+  console.log(`[qa] checking ${job.slug} (${job.paths.length} pages)`);
+  const browser = await playwright.chromium.launch();
+  const results = [];
+  try {
+    for (const path of job.paths) {
+      const page = await client.query(api.studioBuild.getPage, { slug: job.slug, path });
+      if (!page) continue;
+      const notes = await checkPage(browser, page.html);
+      if (notes) console.log(`[qa]   ${path}: ${notes}`);
+      results.push({ path, notes });
+    }
+  } finally {
+    await browser.close();
+  }
+  const redo = await client.mutation(api.studioBuild.reportQa, { secret: SECRET, siteId: job.siteId, results });
+  console.log(`[qa] ${job.slug}: ${redo ? `${redo} page(s) sent back for fixing` : "all pages passed"}`);
+  return true;
+}
+
 console.log(`[worker] polling ${CONVEX_URL}`);
 console.log(
   process.env.SITE_GENERATOR_CMD
@@ -138,7 +220,7 @@ console.log(
 while (true) {
   let worked = false;
   try {
-    worked = await tick();
+    worked = (await tick()) || (await qaTick());
   } catch (err) {
     console.error(`[worker] poll error:`, err.message || err);
   }

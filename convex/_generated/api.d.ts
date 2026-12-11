@@ -18,6 +18,10 @@ import type * as groq from "../groq.js";
 import type * as lib_chunk from "../lib/chunk.js";
 import type * as lib_customSite from "../lib/customSite.js";
 import type * as lib_siteRender from "../lib/siteRender.js";
+import type * as lib_studioDefaults from "../lib/studioDefaults.js";
+import type * as lib_studioDesign from "../lib/studioDesign.js";
+import type * as lib_studioKit from "../lib/studioKit.js";
+import type * as lib_studioValidate from "../lib/studioValidate.js";
 import type * as nvidia from "../nvidia.js";
 import type * as pipelines from "../pipelines.js";
 import type * as research from "../research.js";
@@ -25,6 +29,7 @@ import type * as roadmap from "../roadmap.js";
 import type * as settings from "../settings.js";
 import type * as siteBuilder from "../siteBuilder.js";
 import type * as sites from "../sites.js";
+import type * as studioBuild from "../studioBuild.js";
 import type * as waitlist from "../waitlist.js";
 
 import type {
@@ -44,6 +49,10 @@ declare const fullApi: ApiFromModules<{
   "lib/chunk": typeof lib_chunk;
   "lib/customSite": typeof lib_customSite;
   "lib/siteRender": typeof lib_siteRender;
+  "lib/studioDefaults": typeof lib_studioDefaults;
+  "lib/studioDesign": typeof lib_studioDesign;
+  "lib/studioKit": typeof lib_studioKit;
+  "lib/studioValidate": typeof lib_studioValidate;
   nvidia: typeof nvidia;
   pipelines: typeof pipelines;
   research: typeof research;
@@ -51,6 +60,7 @@ declare const fullApi: ApiFromModules<{
   settings: typeof settings;
   siteBuilder: typeof siteBuilder;
   sites: typeof sites;
+  studioBuild: typeof studioBuild;
   waitlist: typeof waitlist;
 }>;
 

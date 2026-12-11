@@ -1,0 +1,344 @@
+/* Zyntral Effects Kit styles. Everything here is safe without JS: nothing is
+   hidden unless the kit has run (it adds .zfx-ready to <html>). */
+
+/* 3D scene hosts: canvas sits behind the host's own content. */
+[data-fx~="scene"],
+[data-fx~="camera-story"] {
+  position: relative;
+  isolation: isolate;
+}
+[data-fx~="scene"] {
+  overflow: hidden;
+}
+.zfx-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100% !important;
+  height: 100% !important;
+  z-index: -1;
+  pointer-events: none;
+  display: block;
+}
+[data-fx~="camera-story"] {
+  min-height: 240vh;
+}
+.zfx-story-stage {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  margin-bottom: -100vh;
+  z-index: -1;
+  pointer-events: none;
+}
+.zfx-story-stage .zfx-canvas {
+  z-index: 0;
+}
+
+/* CSS/SVG fallback when WebGL is missing, slow, or motion is off. */
+.zfx-fallback::before {
+  content: "";
+  position: absolute;
+  inset: -20%;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(
+      circle at 25% 30%,
+      color-mix(in srgb, var(--zfx-c1) 70%, transparent),
+      transparent 45%
+    ),
+    radial-gradient(
+      circle at 75% 60%,
+      color-mix(in srgb, var(--zfx-c2) 60%, transparent),
+      transparent 50%
+    ),
+    radial-gradient(
+      circle at 50% 90%,
+      color-mix(in srgb, var(--zfx-c3) 45%, transparent),
+      transparent 45%
+    );
+  filter: blur(30px);
+  animation: zfx-drift 18s ease-in-out infinite alternate;
+}
+.zfx-fallback::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0.35;
+  background-image: radial-gradient(
+    color-mix(in srgb, var(--zfx-c2) 60%, transparent) 1px,
+    transparent 1.5px
+  );
+  background-size: 26px 26px;
+  mask-image: radial-gradient(ellipse at center, #000 30%, transparent 75%);
+}
+@keyframes zfx-drift {
+  from {
+    transform: translate3d(-4%, -2%, 0) rotate(0deg) scale(1);
+  }
+  to {
+    transform: translate3d(4%, 3%, 0) rotate(12deg) scale(1.08);
+  }
+}
+
+/* Split text */
+.zfx-w {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: top;
+  padding-bottom: 0.08em;
+  margin-bottom: -0.08em;
+}
+.zfx-wi {
+  display: inline-block;
+  will-change: transform;
+}
+
+/* Horizontal scroll */
+.zfx-hscroll {
+  overflow: hidden;
+}
+.zfx-hscroll > :first-child,
+.zfx-hscroll [data-fx-track] {
+  display: flex;
+  width: max-content;
+}
+.zfx-hscroll-native {
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Marquee */
+.zfx-marquee {
+  overflow: hidden;
+}
+.zfx-marquee-inner {
+  display: flex;
+  width: max-content;
+  animation: zfx-marq var(--zfx-marquee-dur, 30s) linear infinite;
+}
+.zfx-marquee-rev .zfx-marquee-inner {
+  animation-direction: reverse;
+}
+.zfx-marquee:hover .zfx-marquee-inner {
+  animation-play-state: paused;
+}
+.zfx-marquee-track {
+  display: flex;
+  flex-shrink: 0;
+  gap: inherit;
+  padding-right: var(--zfx-marquee-gap, 3rem);
+  align-items: center;
+}
+@keyframes zfx-marq {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+/* Tilt glare */
+.zfx-tilt {
+  transform-style: preserve-3d;
+  position: relative;
+}
+.zfx-glare {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(
+    circle at var(--zfx-gx, 50%) var(--zfx-gy, 50%),
+    rgba(255, 255, 255, 0.22),
+    transparent 55%
+  );
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+.zfx-tilt:hover .zfx-glare {
+  opacity: 1;
+}
+
+/* Cursor follower (native cursor stays visible) */
+.zfx-cursor-dot,
+.zfx-cursor-ring {
+  position: fixed;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+  z-index: 9999;
+  border-radius: 50%;
+  translate: -50% -50%;
+}
+.zfx-cursor-dot {
+  width: 6px;
+  height: 6px;
+  background: var(--c-accent, var(--c-primary, #7c3aed));
+}
+.zfx-cursor-ring {
+  width: 34px;
+  height: 34px;
+  border: 1.5px solid var(--c-primary, #7c3aed);
+  opacity: 0.6;
+  transition:
+    width 0.25s,
+    height 0.25s,
+    opacity 0.25s,
+    background 0.25s;
+}
+.zfx-cursor-ring.is-hover {
+  width: 58px;
+  height: 58px;
+  opacity: 0.9;
+  background: color-mix(in srgb, var(--c-primary, #7c3aed) 12%, transparent);
+}
+
+/* Spotlight */
+.zfx-spotlight {
+  position: relative;
+}
+.zfx-spotlight::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(
+    420px circle at var(--zfx-mx, 50%) var(--zfx-my, 50%),
+    color-mix(in srgb, var(--c-primary, #7c3aed) 18%, transparent),
+    transparent 60%
+  );
+}
+
+/* Glowing animated border */
+@property --zfx-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+.zfx-glow,
+[data-fx~="glow"] {
+  position: relative;
+  isolation: isolate;
+}
+.zfx-glow::before,
+[data-fx~="glow"]::before {
+  content: "";
+  position: absolute;
+  inset: -1.5px;
+  border-radius: inherit;
+  z-index: -1;
+  pointer-events: none;
+  background: conic-gradient(
+    from var(--zfx-angle),
+    var(--c-primary, #7c3aed),
+    var(--c-accent, #06b6d4),
+    transparent 40%,
+    var(--c-primary, #7c3aed)
+  );
+  animation: zfx-spin 4s linear infinite;
+}
+@keyframes zfx-spin {
+  to {
+    --zfx-angle: 360deg;
+  }
+}
+
+/* Typewriter caret */
+.zfx-type::after {
+  content: "";
+  display: inline-block;
+  width: 0.08em;
+  height: 1em;
+  margin-left: 0.06em;
+  vertical-align: -0.12em;
+  background: currentColor;
+  animation: zfx-blink 1s steps(1) infinite;
+}
+@keyframes zfx-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+/* Mask reveal: hidden only after the kit is ready, shown when in view */
+.zfx-ready .zfx-mask:not(.zfx-in) {
+  clip-path: inset(0 100% 0 0);
+}
+.zfx-mask {
+  position: relative;
+  transition: clip-path 1s cubic-bezier(0.77, 0, 0.18, 1);
+}
+.zfx-mask.zfx-in::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--c-primary, #7c3aed);
+  pointer-events: none;
+  animation: zfx-sweep 1.1s cubic-bezier(0.77, 0, 0.18, 1) forwards;
+  transform-origin: right;
+}
+@keyframes zfx-sweep {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+
+/* Reading progress */
+.zfx-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  z-index: 9998;
+  transform-origin: left;
+  transform: scaleX(0);
+  background: linear-gradient(
+    90deg,
+    var(--c-primary, #7c3aed),
+    var(--c-accent, #06b6d4)
+  );
+}
+
+/* Page transition curtain */
+.zfx-curtain {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  pointer-events: none;
+  transform: scaleY(0);
+}
+
+/* Lenis */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+.lenis.lenis-smooth [data-lenis-prevent] {
+  overscroll-behavior: contain;
+}
+.lenis.lenis-stopped {
+  overflow: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .zfx-fallback::before,
+  .zfx-marquee-inner,
+  .zfx-glow::before,
+  [data-fx~="glow"]::before,
+  .zfx-type::after {
+    animation: none !important;
+  }
+  .zfx-ready .zfx-mask:not(.zfx-in) {
+    clip-path: none;
+  }
+}
