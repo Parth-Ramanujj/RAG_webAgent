@@ -74,15 +74,16 @@ export const seed = mutation({
         iconColor: v.string(),
         tags: v.array(v.string()),
         status: v.string(),
-      })
+      }),
     ),
   },
   handler: async (ctx, args) => {
+    // Idempotent: insert only agents whose name isn't already present, so
+    // adding more to the frontend seed array picks them up next page load.
     const existing = await ctx.db.query("agents").collect();
-    if (existing.length === 0) {
-      for (const agent of args.agents) {
-        await ctx.db.insert("agents", agent);
-      }
+    const known = new Set(existing.map((a) => a.name));
+    for (const agent of args.agents) {
+      if (!known.has(agent.name)) await ctx.db.insert("agents", agent);
     }
   },
 });

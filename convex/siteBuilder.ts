@@ -4,11 +4,17 @@ import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { chunkText } from "./lib/chunk";
 import { embed, generateJson, generateText, pdfToText } from "./gemini";
+import { rerank } from "./nvidia";
+import {
+  SECTION_TYPES,
+  normPlan,
+  normSections,
+  renderSite,
+} from "./lib/siteRender";
 
 // ---------- helpers ----------
 
 const MAX_FETCH_BYTES = 500_000;
-const MAX_HTML_OUTPUT = 60_000;
 
 async function fetchUrlText(url: string): Promise<string> {
   const res = await fetch(url, {
@@ -42,13 +48,17 @@ async function blobToBase64(blob: Blob): Promise<string> {
   return btoa(bin);
 }
 
-function digest(sources: { name: string; text: string }[]): string {
-  // ~2-3k char summary fed into the site-generation prompt.
+function digest(
+  sources: { name: string; text: string }[],
+  perSource = 1500,
+  total = 8_000,
+): string {
+  // Source excerpts fed into the site-generation prompt.
   const snippets = sources.map((s) => {
-    const head = s.text.slice(0, 1500);
+    const head = s.text.slice(0, perSource);
     return `### ${s.name}\n${head}`;
   });
-  return snippets.join("\n\n").slice(0, 8_000);
+  return snippets.join("\n\n").slice(0, total);
 }
 
 // JSON schema for template mode (OpenAPI subset the Gemini API understands).
@@ -106,11 +116,197 @@ const SITE_SCHEMA = {
   ],
 };
 
-function stripCodeFences(s: string): string {
-  return s
-    .replace(/^\s*```(?:html)?\s*/i, "")
-    .replace(/```\s*$/i, "")
-    .trim();
+// ---------- pro site: plan -> write each page -> render ----------
+// The model plans the site and writes every page as structured JSON; the
+// design system in lib/siteRender.ts turns that into the final HTML.
+
+const str = { type: "string" };
+const CTA_SCHEMA = {
+  type: "object",
+  properties: { label: str, target: str },
+  required: ["label", "target"],
+};
+const SECTION_ENUM = { type: "string", enum: [...SECTION_TYPES] };
+
+const PLAN_SCHEMA = {
+  type: "object",
+  properties: {
+    tagline: str,
+    lang: str, // BCP-47 code of the site copy, e.g. "en", "hi", "gu"
+    primary: str, // brand colour, hex like "#2563eb"
+    mode: { type: "string", enum: ["dark", "light"] },
+    font: { type: "string", enum: ["sans", "geometric", "serif"] },
+    navCta: CTA_SCHEMA,
+    askLabel: str,
+    chatGreeting: str,
+    footerNote: str,
+    contact: {
+      type: "object",
+      properties: { email: str, phone: str, address: str },
+    },
+    pages: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: {
+          slug: str,
+          title: str,
+          purpose: str,
+          sections: { type: "array", items: SECTION_ENUM },
+        },
+        required: ["slug", "title", "purpose", "sections"],
+      },
+    },
+  },
+  required: [
+    "tagline",
+    "lang",
+    "primary",
+    "mode",
+    "font",
+    "navCta",
+    "askLabel",
+    "chatGreeting",
+    "pages",
+  ],
+};
+
+const PAGE_SCHEMA = {
+  type: "object",
+  properties: {
+    sections: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: {
+          type: SECTION_ENUM,
+          eyebrow: str,
+          heading: str,
+          subheading: str,
+          body: str,
+          items: {
+            type: "array",
+            items: {
+              type: "object",
+              properties: {
+                icon: str,
+                title: str,
+                text: str,
+                meta: str,
+                points: { type: "array", items: str },
+                highlight: { type: "boolean" },
+              },
+              // Gemini omits optional fields, so everything is required;
+              // the model sends "" / [] where a field does not apply.
+              required: [
+                "icon",
+                "title",
+                "text",
+                "meta",
+                "points",
+                "highlight",
+              ],
+            },
+          },
+          primaryCta: CTA_SCHEMA,
+          secondaryCta: CTA_SCHEMA,
+        },
+        required: [
+          "type",
+          "eyebrow",
+          "heading",
+          "subheading",
+          "body",
+          "items",
+          "primaryCta",
+        ],
+      },
+    },
+  },
+  required: ["sections"],
+};
+
+const PRO_SYSTEM =
+  "You are a senior brand strategist, conversion copywriter and web designer building a production-quality website. " +
+  "Write specific, confident, benefit-led copy — never filler or lorem ipsum. " +
+  "Use ONLY facts from the user's prompt and the source material. Never invent prices, plans, testimonials, " +
+  "customer names, statistics, awards, addresses, phone numbers or emails. " +
+  "Write all copy in the language the user's prompt is written in.";
+
+const SECTION_GUIDE =
+  `How to fill each section type:\n` +
+  `- hero: eyebrow (short tag), heading (max 9 words; wrap 1-3 key words in *asterisks*), subheading (1-2 sentences), primaryCta, secondaryCta. On the home page also give items: 3 highlights {icon: one emoji, title, text}.\n` +
+  `- features: eyebrow, heading, subheading, items: 3-6 {icon: one emoji, title, text (1-2 sentences)}.\n` +
+  `- steps: heading, subheading, items: 3-5 ordered {title, text}.\n` +
+  `- stats: heading, items: 3-4 {title: the figure, text: its label}. Real figures from the sources only.\n` +
+  `- pricing: heading, subheading, primaryCta, items: one per plan {title: plan name, meta: price like "$9/mo", text: one-line summary, points: what is included, highlight: true on the recommended plan}. Real plans only.\n` +
+  `- testimonials: heading, items: {text: the quote, title: person, meta: role or company}. Real quotes from the sources only.\n` +
+  `- faq: heading, items: 4-8 {title: question, text: answer}.\n` +
+  `- content: eyebrow, heading, body (2-4 short paragraphs separated by blank lines), optional items: 3-5 key points {title, text}.\n` +
+  `- cta: heading, subheading, primaryCta.\n` +
+  `- contact: heading, subheading (contact details are inserted automatically).`;
+
+async function buildProSite(
+  site: { name: string; prompt: string },
+  sources: string,
+  onStage: (stage: string) => Promise<void>,
+): Promise<{ html: string; accent: string; greeting: string }> {
+  const brief =
+    `Site name: ${site.name}\n\nUser prompt:\n${site.prompt}\n\n` +
+    `Source material:\n${sources || "(none provided — rely on the prompt)"}`;
+
+  await onStage("Planning website");
+  const plan = normPlan(
+    await generateJson(
+      `${brief}\n\nPlan this website.\n` +
+        `- pages: 3 to 5 pages that fit this subject (for example features/services/menu, pricing, about, faq, contact). ` +
+        `The first page is the home page with slug "home". title is the short nav label (1-2 words). purpose is one sentence.\n` +
+        `- sections: the ordered section types for each page, chosen from: ${SECTION_TYPES.join(", ")}. ` +
+        `Home: 5-7 sections, starting with hero and ending with cta. Other pages: 3-5 sections, starting with hero.\n` +
+        `- Use pricing, testimonials and stats ONLY where the source material contains real data for them.\n` +
+        `- primary: one vivid brand colour (hex) that suits the subject. mode: "light" or "dark", whichever suits the brand. font: sans, geometric or serif.\n` +
+        `- navCta: the main call to action; target is a page slug or "chat" (opens the site's AI assistant).\n` +
+        `- askLabel: a short button label inviting visitors to ask the AI assistant. chatGreeting: the assistant's one-line welcome.\n` +
+        `- contact: only details that appear in the sources; otherwise leave empty. lang: language code of the copy.`,
+      PLAN_SCHEMA,
+      PRO_SYSTEM,
+    ),
+    site.name,
+  );
+
+  await onStage(`Writing ${plan.pages.length} pages`);
+  const siteMap = plan.pages.map((p) => `${p.slug} (${p.title})`).join(", ");
+  const pages = await Promise.all(
+    plan.pages.map(async (p, i) => {
+      try {
+        const raw = await generateJson(
+          `${brief}\n\nTagline: ${plan.tagline}\nPages on this site: ${siteMap}\n\n` +
+            `Write the "${p.title}" page. Purpose: ${p.purpose}\n` +
+            `Return exactly these sections, in this order: ${p.sectionTypes.join(", ")}.\n` +
+            (i === 0
+              ? `This is the HOME page: its hero must have 3 highlight items, a primaryCta and a secondaryCta.\n`
+              : "") +
+            `\n${SECTION_GUIDE}\n` +
+            `Fill every field the guide lists for a section type — items are the substance of the page, never leave them empty. ` +
+            `Use "" or [] only for fields the guide does not list for that type. Subheadings: max 30 words.\n\n` +
+            `Every CTA target must be one of these page slugs: ${plan.pages.map((x) => x.slug).join(", ")}; ` +
+            `or "chat" (opens the AI assistant); or a full URL that appears in the sources. ` +
+            `Do not repeat copy from other pages.`,
+          PAGE_SCHEMA,
+          PRO_SYSTEM,
+        );
+        return { slug: p.slug, title: p.title, sections: normSections(raw) };
+      } catch (err) {
+        // The home page is required; any other page that fails is dropped
+        // so one bad call does not cost the user the whole site.
+        if (i === 0) throw err;
+        return { slug: p.slug, title: p.title, sections: [] };
+      }
+    }),
+  );
+
+  await onStage("Assembling website");
+  return { ...renderSite(plan, pages), greeting: plan.chatGreeting };
 }
 
 // ---------- build action ----------
@@ -187,12 +383,34 @@ export const build = internalAction({
         }
       }
 
+      const dig = digest(docs);
+
+      // Local mode: embeddings are done (chat works); hand the build off to the
+      // local worker (Antigravity CLI etc.) instead of generating in the cloud.
+      if (site.mode === "local") {
+        const context = `# ${site.name}\n\n## Prompt\n${site.prompt}\n\n## Source material\n${dig}`;
+        await ctx.runMutation(internal.sites.markAwaitingLocal, {
+          siteId: args.siteId,
+          context,
+        });
+        return;
+      }
+
+      // Custom mode: the coding pipeline runs in its own actions (it can
+      // outlast this one), with a larger slice of the sources as context.
+      if (site.mode === "custom") {
+        await ctx.scheduler.runAfter(0, internal.customBuild.start, {
+          siteId: args.siteId,
+          sources: digest(docs, 6_000, 24_000),
+        });
+        return;
+      }
+
       // 3. Generate the site itself.
       await ctx.runMutation(internal.sites.setStage, {
         siteId: args.siteId,
         stage: "Generating website",
       });
-      const dig = digest(docs);
       if (site.mode === "template") {
         const json = await generateJson(
           `User prompt:\n${site.prompt}\n\nSource excerpts:\n${dig}\n\n` +
@@ -206,29 +424,24 @@ export const build = internalAction({
           content: JSON.stringify(json),
         });
       } else {
-        const raw = await generateText(
-          [
-            {
-              text:
-                `User prompt:\n${site.prompt}\n\nSource excerpts:\n${dig}\n\n` +
-                `Return ONE self-contained HTML document for a landing page about this. ` +
-                `Rules: inline CSS only (no external stylesheets or scripts), no <script> tags, ` +
-                `semantic HTML, responsive, dark background with a complementary accent colour, ` +
-                `include hero / about / features / FAQ / contact sections. ` +
-                `Do NOT include a chat widget — the host adds one. ` +
-                `Output raw HTML only, starting with <!doctype html>.`,
-            },
-          ],
-          {
-            systemInstruction:
-              "You write a single polished HTML landing page. Only use facts from the sources or prompt; invent nothing.",
-            maxOutputTokens: 8192,
+        const out = await buildProSite(
+          site,
+          digest(docs, 6_000, 24_000),
+          async (stage) => {
+            await ctx.runMutation(internal.sites.setStage, {
+              siteId: args.siteId,
+              stage,
+            });
           },
         );
-        const html = stripCodeFences(raw).slice(0, MAX_HTML_OUTPUT);
         await ctx.runMutation(internal.sites.finish, {
           siteId: args.siteId,
-          html,
+          html: out.html,
+          // Lets the host theme the chat widget to match the site.
+          content: JSON.stringify({
+            themeColor: out.accent,
+            chatGreeting: out.greeting,
+          }),
         });
       }
     } catch (err) {
@@ -272,13 +485,24 @@ export const chat = action({
     await ctx.runMutation(internal.sites.recordChatHit, { siteId: site._id });
 
     const [qVec] = await embed([q], "RETRIEVAL_QUERY");
+    // Over-fetch with vector search (recall), then NVIDIA reranker picks the
+    // 4 actually relevant passages (precision). Falls back silently to vector
+    // order if the reranker is unavailable.
     const hits = await ctx.vectorSearch("site_chunks", "by_embedding", {
       vector: qVec,
-      limit: 6,
+      limit: 12,
       filter: (f) => f.eq("siteId", site._id),
     });
-    const ids = hits.map((h) => h._id as Id<"site_chunks">);
-    const chunks = await ctx.runQuery(internal.sites.getChunks, { ids });
+    const vectorIds = hits.map((h) => h._id as Id<"site_chunks">);
+    const vectorChunks = await ctx.runQuery(internal.sites.getChunks, {
+      ids: vectorIds,
+    });
+    const keepIdx = await rerank(
+      q,
+      vectorChunks.map((c) => c.text),
+      4,
+    );
+    const chunks = keepIdx.map((i) => vectorChunks[i]).filter(Boolean);
 
     const historyText = (args.history || [])
       .slice(-6)

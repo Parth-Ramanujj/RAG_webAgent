@@ -4,7 +4,10 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
+    "dev": "node scripts/dev-all.mjs",
+    "dev:web": "vite",
+    "dev:convex": "npx convex dev",
+    "dev:worker": "node scripts/site-worker.mjs",
     "build": "tsc -b && vite build && node scripts/generate-sitemap.js",
     "lint": "eslint .",
     "preview": "vite preview",

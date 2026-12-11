@@ -11,7 +11,14 @@ import {
 } from "lucide-react";
 import type { Id } from "../../convex/_generated/dataModel";
 
-type Mode = "template" | "html";
+type Mode = "template" | "html" | "local" | "custom";
+
+const MODE_LABELS: Record<Mode, string> = {
+  html: "Full website — multi-page (Pro)",
+  custom: "Custom build — AI codes your prompt",
+  template: "Quick one-page site",
+  local: "Local generator (advanced)",
+};
 type TextSource = { kind: "text"; name: string; text: string };
 type PdfSource = { kind: "pdf"; name: string; storageId: Id<"_storage"> };
 type UrlSource = { kind: "url"; url: string };
@@ -40,10 +47,10 @@ function siteUrl(slug: string): string {
 }
 
 export const SiteBuilder: React.FC = () => {
-  const ownerKey = useMemo(getOwnerKey, []);
+  const ownerKey = useMemo(() => getOwnerKey(), []);
   const [name, setName] = useState("");
   const [prompt, setPrompt] = useState("");
-  const [mode, setMode] = useState<Mode>("template");
+  const [mode, setMode] = useState<Mode>("html");
   const [pastedText, setPastedText] = useState("");
   const [sources, setSources] = useState<Source[]>([]);
   const [urlInput, setUrlInput] = useState("");
@@ -112,12 +119,20 @@ export const SiteBuilder: React.FC = () => {
 
   const handleBuild = async () => {
     setErr(null);
-    if (!prompt.trim()) {
-      setErr("Please describe the site you want.");
-      return;
-    }
-    if (sources.length === 0) {
-      setErr("Add at least one source.");
+    // Auto-attach whatever is still typed in the paste box so the user never
+    // has to remember the "Add pasted text" click.
+    const extra: Source[] = pastedText.trim()
+      ? [
+          {
+            kind: "text",
+            name: `Pasted ${sources.length + 1}`,
+            text: pastedText.trim(),
+          },
+        ]
+      : [];
+    const finalSources: Source[] = [...sources, ...extra];
+    if (!prompt.trim() && finalSources.length === 0) {
+      setErr("Type a prompt, paste text, or add a source.");
       return;
     }
     setBusy(true);
@@ -125,9 +140,10 @@ export const SiteBuilder: React.FC = () => {
       const res = await createSite({
         ownerKey,
         name: name.trim() || "Untitled site",
-        prompt: prompt.trim(),
+        prompt:
+          prompt.trim() || "Build a landing page from the provided sources.",
         mode,
-        sources,
+        sources: finalSources,
       });
       setLastSlug(res.slug);
       setSources([]);
@@ -177,13 +193,20 @@ export const SiteBuilder: React.FC = () => {
         />
 
         <label style={label()}>Site style</label>
-        <div style={{ display: "flex", gap: 10, marginBottom: 20 }}>
-          {(["template", "html"] as Mode[]).map((m) => (
+        <div
+          style={{
+            display: "flex",
+            gap: 10,
+            marginBottom: 8,
+            flexWrap: "wrap",
+          }}
+        >
+          {(["html", "custom", "template", "local"] as Mode[]).map((m) => (
             <button
               key={m}
               onClick={() => setMode(m)}
               style={{
-                flex: 1,
+                flex: "1 1 160px",
                 background: mode === m ? "rgba(34,197,94,0.15)" : "transparent",
                 border:
                   mode === m
@@ -197,12 +220,32 @@ export const SiteBuilder: React.FC = () => {
                 fontWeight: 600,
               }}
             >
-              {m === "template"
-                ? "AI fills template (safe)"
-                : "AI writes full HTML (freeform)"}
+              {MODE_LABELS[m]}
             </button>
           ))}
         </div>
+        {mode === "html" && (
+          <div style={{ ...muted(), fontSize: "0.72rem", marginBottom: 20 }}>
+            AI plans the site, writes 3–5 pages from your data, and renders them
+            in a polished responsive design with the chatbot built in. Takes
+            about a minute.
+          </div>
+        )}
+        {mode === "custom" && (
+          <div style={{ ...muted(), fontSize: "0.72rem", marginBottom: 20 }}>
+            Works like a coding agent: AI plans the project, writes its own
+            design and code, and builds whatever you describe — a site, an app,
+            a game — with as many pages as you ask for (up to 100). Big projects
+            take several minutes.
+          </div>
+        )}
+        {mode === "local" && (
+          <div style={{ ...muted(), fontSize: "0.72rem", marginBottom: 20 }}>
+            Builds on your machine with your own generator command. The worker
+            must be running: <code>node scripts/site-worker.mjs</code>. See
+            WORKER.md.
+          </div>
+        )}
 
         <label style={label()}>Sources ({sources.length}/5)</label>
         {sources.length === 0 && (

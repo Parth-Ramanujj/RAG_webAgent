@@ -1,10 +1,11 @@
 // Groq fallback for text generation. OpenAI-compatible endpoint.
-// Env: GROQ_API_KEY, optional GROQ_CHAT_MODEL (default llama-3.3-70b-versatile).
+// Env: GROQ_API_KEY, optional GROQ_CHAT_MODEL (default openai/gpt-oss-120b).
 // Groq has no embeddings — Gemini stays the only embeddings provider.
 
 declare const process: { env: Record<string, string | undefined> };
 
-const DEFAULT_MODEL = "llama-3.3-70b-versatile";
+// llama-3.3-70b-versatile was retired by Groq (404 model_not_found).
+const DEFAULT_MODEL = "openai/gpt-oss-120b";
 const API = "https://api.groq.com/openai/v1/chat/completions";
 
 export function hasGroq(): boolean {
@@ -54,7 +55,9 @@ export async function groqGenerateText(
   return call({
     messages,
     temperature: opts.temperature ?? 0.4,
-    max_tokens: opts.maxTokens ?? 4096,
+    // Groq counts max_tokens against its per-minute token limit, so a
+    // Gemini-sized budget would be rejected outright.
+    max_tokens: Math.min(opts.maxTokens ?? 4096, 8000),
   });
 }
 
@@ -74,7 +77,7 @@ export async function groqGenerateJson<T = unknown>(
       { role: "user", content: userPrompt },
     ],
     temperature: 0.3,
-    max_tokens: 4096,
+    max_tokens: 8000,
     response_format: { type: "json_object" },
   });
   return JSON.parse(raw) as T;

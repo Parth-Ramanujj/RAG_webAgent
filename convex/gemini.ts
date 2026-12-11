@@ -23,29 +23,45 @@ function embedModel(): string {
   return process.env.GEMINI_EMBED_MODEL || DEFAULT_EMBED;
 }
 
-async function gfetch(path: string, body: unknown): Promise<any> {
+async function gfetchOnce(path: string, body: unknown): Promise<Response> {
   const ctrl = new AbortController();
-  const t = setTimeout(() => ctrl.abort(), 60_000);
+  // 120s: writing a full page of structured copy can take over a minute.
+  const t = setTimeout(() => ctrl.abort(), 120_000);
   try {
-    const res = await fetch(
-      `${API_BASE}/${path}?key=${encodeURIComponent(key())}`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
-        signal: ctrl.signal,
-      },
-    );
-    if (!res.ok) {
-      const txt = await res.text().catch(() => "");
-      throw new Error(
-        `Gemini ${path} failed: ${res.status} ${txt.slice(0, 500)}`,
-      );
-    }
-    return res.json();
+    return await fetch(`${API_BASE}/${path}?key=${encodeURIComponent(key())}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+      signal: ctrl.signal,
+    });
   } finally {
     clearTimeout(t);
   }
+}
+
+// Retries on transient statuses (429 rate-limit, 5xx overload, network abort).
+// Three attempts with exponential backoff; permanent 4xx errors fail fast.
+async function gfetch(path: string, body: unknown): Promise<any> {
+  const delays = [0, 1500, 4000];
+  let lastErr: unknown;
+  for (const wait of delays) {
+    if (wait) await new Promise((r) => setTimeout(r, wait));
+    try {
+      const res = await gfetchOnce(path, body);
+      if (res.ok) return res.json();
+      const txt = await res.text().catch(() => "");
+      const transient = res.status === 429 || res.status >= 500;
+      const err = new Error(
+        `Gemini ${path} failed: ${res.status} ${txt.slice(0, 500)}`,
+      );
+      if (!transient) throw err;
+      lastErr = err;
+    } catch (e) {
+      // AbortError (timeout) is transient; TypeErrors (network) too.
+      lastErr = e;
+    }
+  }
+  throw lastErr instanceof Error ? lastErr : new Error(String(lastErr));
 }
 
 // 768-dim embeddings for one or many texts. Gemini's embedContent returns one
@@ -84,6 +100,8 @@ export async function generateText(
     systemInstruction?: string;
     temperature?: number;
     maxOutputTokens?: number;
+    // Fail instead of falling back to Groq (caller will retry Gemini later).
+    noFallback?: boolean;
   } = {},
 ): Promise<string> {
   const body: any = {
@@ -107,14 +125,33 @@ export async function generateText(
   } catch (err) {
     // Fall back to Groq when text-only (inlineData like PDFs stays on Gemini).
     const hasInline = parts.some((p) => p.inlineData);
-    if (!hasGroq() || hasInline) throw err;
+    if (!hasGroq() || hasInline || opts.noFallback) throw err;
     const userText = parts
       .map((p) => p.text || "")
       .join("\n")
       .trim();
-    return groqGenerateText(opts.systemInstruction, userText, {
-      temperature: opts.temperature,
-      maxTokens: opts.maxOutputTokens,
+    return withCause(err, () =>
+      groqGenerateText(opts.systemInstruction, userText, {
+        temperature: opts.temperature,
+        maxTokens: opts.maxOutputTokens,
+      }),
+    );
+  }
+}
+
+// If the Groq fallback also fails, report the Gemini error too — it is the real cause.
+async function withCause<T>(
+  geminiErr: unknown,
+  fn: () => Promise<T>,
+): Promise<T> {
+  try {
+    return await fn();
+  } catch (e) {
+    const g =
+      geminiErr instanceof Error ? geminiErr.message : String(geminiErr);
+    const q = e instanceof Error ? e.message : String(e);
+    throw new Error(`${g.slice(0, 400)} | Groq fallback: ${q.slice(0, 300)}`, {
+      cause: e,
     });
   }
 }
@@ -145,10 +182,12 @@ export async function generateJson<T = unknown>(
     return parseJsonLoose<T>(text);
   } catch (err) {
     if (!hasGroq()) throw err;
-    return groqGenerateJson<T>(
-      systemInstruction,
-      prompt,
-      JSON.stringify(responseSchema, null, 2),
+    return withCause(err, () =>
+      groqGenerateJson<T>(
+        systemInstruction,
+        prompt,
+        JSON.stringify(responseSchema, null, 2),
+      ),
     );
   }
 }

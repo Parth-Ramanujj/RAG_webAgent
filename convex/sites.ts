@@ -9,16 +9,16 @@ import type { MutationCtx } from "./_generated/server";
 import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 
-// --- Limits -----------------------------------------------------------------
-const MAX_SOURCES = 5;
-const MAX_TEXT_CHARS = 200_000;
-const MAX_URLS = 3;
-const MAX_PROMPT_CHARS = 2_000;
-const MAX_NAME_CHARS = 80;
+// --- Limits (truncate instead of reject where practical) --------------------
+const MAX_SOURCES = 25;
+const MAX_TEXT_PER_SOURCE = 500_000;
+const MAX_URLS = 10;
+const MAX_PROMPT_CHARS = 20_000;
+const MAX_NAME_CHARS = 120;
 const CREATE_WINDOW_MS = 60_000;
-const CREATE_PER_WINDOW = 3; // builds per owner per minute
+const CREATE_PER_WINDOW = 10; // builds per owner per minute
 const CHAT_WINDOW_MS = 60_000;
-const CHAT_PER_WINDOW = 20; // questions per site per minute
+const CHAT_PER_WINDOW = 60; // questions per site per minute
 
 // shortcut: anonymous ownerKey from localStorage; upgrade to real auth later.
 
@@ -32,13 +32,24 @@ const sourceValidator = v.union(
   v.object({ kind: v.literal("url"), url: v.string() }),
 );
 
-function randomSlug(): string {
+function randomSuffix(): string {
   const alphabet = "abcdefghijkmnopqrstuvwxyz23456789";
   let out = "";
-  for (let i = 0; i < 10; i++) {
+  for (let i = 0; i < 5; i++) {
     out += alphabet[Math.floor(Math.random() * alphabet.length)];
   }
   return out;
+}
+
+function makeSlug(name: string): string {
+  const base =
+    name
+      .toLowerCase()
+      .trim()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, 40) || "site";
+  return `${base}-${randomSuffix()}`;
 }
 
 async function countOwnerBuildsWithin(
@@ -81,42 +92,51 @@ export const create = mutation({
     ownerKey: v.string(),
     name: v.string(),
     prompt: v.string(),
-    mode: v.union(v.literal("template"), v.literal("html")),
+    mode: v.union(
+      v.literal("template"),
+      v.literal("html"),
+      v.literal("local"),
+      v.literal("custom"),
+    ),
     sources: v.array(sourceValidator),
   },
   handler: async (ctx, args) => {
     const name = args.name.trim().slice(0, MAX_NAME_CHARS) || "Untitled site";
-    const prompt = args.prompt.trim();
-    if (!prompt) throw new ConvexError("Prompt is required.");
-    if (prompt.length > MAX_PROMPT_CHARS) {
-      throw new ConvexError("Prompt is too long.");
-    }
+    // Truncate long inputs instead of rejecting — digest + chunking will
+    // further clip what actually hits the LLM. Prompt alone (no sources) is
+    // fine: build still runs, chat just answers from the prompt.
+    const prompt =
+      args.prompt.trim().slice(0, MAX_PROMPT_CHARS) || "Build a landing page.";
     if (!args.ownerKey || args.ownerKey.length < 8) {
       throw new ConvexError("Missing owner key.");
     }
-    if (args.sources.length === 0) {
-      throw new ConvexError("Add at least one source (text, PDF, or URL).");
-    }
-    if (args.sources.length > MAX_SOURCES) {
-      throw new ConvexError(`Too many sources (max ${MAX_SOURCES}).`);
-    }
-    let textTotal = 0;
-    let urlCount = 0;
-    for (const s of args.sources) {
-      if (s.kind === "text") textTotal += s.text.length;
-      if (s.kind === "url") {
-        urlCount++;
-        if (!/^https?:\/\//i.test(s.url)) {
-          throw new ConvexError(`URL must start with http(s): ${s.url}`);
+    // Drop invalid URLs silently, clip per-source text, cap list length.
+    const sources = args.sources
+      .map((s) => {
+        if (s.kind === "url") {
+          if (!/^https?:\/\//i.test(s.url)) return null;
+          return s;
         }
-      }
-    }
-    if (textTotal > MAX_TEXT_CHARS) {
-      throw new ConvexError("Pasted text is too large.");
-    }
-    if (urlCount > MAX_URLS) {
-      throw new ConvexError(`Too many URLs (max ${MAX_URLS}).`);
-    }
+        if (s.kind === "text") {
+          return {
+            ...s,
+            text: s.text.slice(0, MAX_TEXT_PER_SOURCE),
+          };
+        }
+        return s;
+      })
+      .filter((s): s is NonNullable<typeof s> => s !== null)
+      .slice(0, MAX_SOURCES);
+    const urlCount = sources.filter((s) => s.kind === "url").length;
+    const cappedSources =
+      urlCount > MAX_URLS
+        ? (() => {
+            let kept = 0;
+            return sources.filter((s) =>
+              s.kind === "url" ? kept++ < MAX_URLS : true,
+            );
+          })()
+        : sources;
 
     const hits = await countOwnerBuildsWithin(
       ctx,
@@ -127,8 +147,8 @@ export const create = mutation({
       throw new ConvexError("Too many builds — try again in a minute.");
     }
 
-    // Unique slug (retry a few times).
-    let slug = randomSlug();
+    // Unique slug — name-based with short random suffix; retry on collision.
+    let slug = makeSlug(name);
     for (let i = 0; i < 5; i++) {
       const dup = await ctx.db
         .query("sites")
@@ -136,7 +156,7 @@ export const create = mutation({
         .unique()
         .catch(() => null);
       if (!dup) break;
-      slug = randomSlug();
+      slug = makeSlug(name);
     }
 
     const siteId = await ctx.db.insert("sites", {
@@ -152,7 +172,7 @@ export const create = mutation({
 
     await ctx.scheduler.runAfter(0, internal.siteBuilder.build, {
       siteId,
-      sources: args.sources,
+      sources: cappedSources,
     });
 
     return { slug, siteId };
@@ -215,6 +235,9 @@ export const remove = mutation({
     await ctx.db.delete(args.siteId);
     // Kick off chunk cleanup — batched to stay within tx limits.
     await ctx.scheduler.runAfter(0, internal.sites.deleteChunksBatch, {
+      siteId: args.siteId,
+    });
+    await ctx.scheduler.runAfter(0, internal.customBuild.deleteFilesBatch, {
       siteId: args.siteId,
     });
   },
@@ -339,5 +362,88 @@ export const resolveSlug = internalQuery({
       .unique();
     if (!row || row.status !== "ready") return null;
     return { _id: row._id as Id<"sites">, name: row.name, prompt: row.prompt };
+  },
+});
+
+// --- Local builder (Antigravity CLI etc.) job queue -------------------------
+// The build action parks local-mode sites here; a worker on the user's machine
+// claims them, generates the site, and submits the HTML back.
+
+declare const process: { env: Record<string, string | undefined> };
+const AWAITING = "Awaiting local builder";
+const BUILDING = "Building locally";
+
+function checkWorkerSecret(secret: string | undefined): void {
+  const expected = process.env.WORKER_SECRET;
+  // If no secret configured (pure local dev), allow. If configured, require it.
+  if (expected && secret !== expected) {
+    throw new ConvexError("Bad worker secret.");
+  }
+}
+
+export const markAwaitingLocal = internalMutation({
+  args: { siteId: v.id("sites"), context: v.string() },
+  handler: async (ctx, args) => {
+    await ctx.db.patch(args.siteId, {
+      stage: AWAITING,
+      builderContext: args.context,
+    });
+  },
+});
+
+// Worker: atomically grab the oldest unclaimed local job.
+export const claimLocalJob = mutation({
+  args: { secret: v.optional(v.string()) },
+  handler: async (ctx, args) => {
+    checkWorkerSecret(args.secret);
+    const candidates = await ctx.db
+      .query("sites")
+      .withIndex("by_mode_and_status", (q) =>
+        q.eq("mode", "local").eq("status", "processing"),
+      )
+      .take(20);
+    const job = candidates.find((s) => s.stage === AWAITING);
+    if (!job) return null;
+    await ctx.db.patch(job._id, { stage: BUILDING });
+    return {
+      siteId: job._id,
+      slug: job.slug,
+      name: job.name,
+      context: job.builderContext ?? job.prompt,
+    };
+  },
+});
+
+export const submitLocalJob = mutation({
+  args: {
+    secret: v.optional(v.string()),
+    siteId: v.id("sites"),
+    html: v.string(),
+  },
+  handler: async (ctx, args) => {
+    checkWorkerSecret(args.secret);
+    await ctx.db.patch(args.siteId, {
+      status: "ready",
+      stage: "Ready",
+      // A Convex document is capped at 1 MiB; a larger value fails the write.
+      html: args.html.slice(0, 900_000),
+      error: undefined,
+    });
+  },
+});
+
+export const failLocalJob = mutation({
+  args: {
+    secret: v.optional(v.string()),
+    siteId: v.id("sites"),
+    error: v.string(),
+  },
+  handler: async (ctx, args) => {
+    checkWorkerSecret(args.secret);
+    await ctx.db.patch(args.siteId, {
+      status: "failed",
+      stage: "Failed",
+      error: args.error.slice(0, 500),
+    });
   },
 });

@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
 import { useQuery } from "convex/react";
 import { api } from "../../convex/_generated/api";
@@ -85,13 +85,25 @@ export const GeneratedSite: React.FC = () => {
   }
 
   // Ready.
-  if (site.mode === "html" && site.html) {
+  if (site.mode === "custom") {
+    return <CustomSite slug={site.slug} name={site.name} chat={site.content} />;
+  }
+  if ((site.mode === "html" || site.mode === "local") && site.html) {
+    // Pro builds store the site's accent + greeting so the widget matches.
+    let chat: { themeColor?: string; chatGreeting?: string } = {};
+    try {
+      if (site.content) chat = JSON.parse(site.content);
+    } catch {
+      /* older sites have no chat theme */
+    }
     return (
       <>
         <iframe
           title={site.name}
           srcDoc={site.html}
-          sandbox="allow-scripts"
+          // No allow-same-origin: generated pages can't reach this app's
+          // origin. Popups are allowed so external/mailto links work.
+          sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"
           style={{
             position: "fixed",
             inset: 0,
@@ -100,7 +112,11 @@ export const GeneratedSite: React.FC = () => {
             border: "none",
           }}
         />
-        <SiteChatWidget slug={site.slug} />
+        <SiteChatWidget
+          slug={site.slug}
+          greeting={chat.chatGreeting || undefined}
+          themeColor={chat.themeColor || undefined}
+        />
       </>
     );
   }
@@ -135,6 +151,73 @@ export const GeneratedSite: React.FC = () => {
   }
 
   return <div style={centerBox}>Nothing to show yet.</div>;
+};
+
+// A custom site is a multi-file project. Each page is its own document; the
+// page's links post a message asking to load another file.
+const CustomSite: React.FC<{ slug: string; name: string; chat?: string }> = ({
+  slug,
+  name,
+  chat,
+}) => {
+  const [path, setPath] = useState("index.html");
+  const page = useQuery(api.customBuild.getPage, { slug, path });
+  // Keep showing the current page while the next one loads (or if a link
+  // points at a file that does not exist).
+  const [shown, setShown] = useState<string | null>(null);
+  if (page?.html && page.html !== shown) setShown(page.html);
+  const frame = useRef<HTMLIFrameElement>(null);
+
+  useEffect(() => {
+    const onMsg = (e: MessageEvent) => {
+      if (e.source !== frame.current?.contentWindow) return;
+      if (e.data?.type === "zyntral:nav" && typeof e.data.path === "string") {
+        setPath(e.data.path.slice(0, 80));
+      }
+    };
+    window.addEventListener("message", onMsg);
+    return () => window.removeEventListener("message", onMsg);
+  }, []);
+
+  let theme: { themeColor?: string; chatGreeting?: string } = {};
+  try {
+    if (chat) theme = JSON.parse(chat);
+  } catch {
+    /* no chat theme */
+  }
+
+  if (shown === null) {
+    return (
+      <div style={centerBox}>
+        {page === null ? "This site has no pages yet." : "Loading…"}
+      </div>
+    );
+  }
+  return (
+    <>
+      <iframe
+        ref={frame}
+        title={name}
+        srcDoc={shown}
+        // No allow-same-origin: generated code can't reach this app's origin.
+        // Forms and modals are allowed because generated apps rely on them.
+        sandbox="allow-scripts allow-forms allow-modals allow-popups allow-popups-to-escape-sandbox"
+        style={{
+          position: "fixed",
+          inset: 0,
+          width: "100%",
+          height: "100%",
+          border: "none",
+          background: "#fff",
+        }}
+      />
+      <SiteChatWidget
+        slug={slug}
+        greeting={theme.chatGreeting || undefined}
+        themeColor={theme.themeColor || undefined}
+      />
+    </>
+  );
 };
 
 const TemplateSite: React.FC<{ data: TemplateContent; accent: string }> = ({

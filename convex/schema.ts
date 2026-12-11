@@ -83,16 +83,20 @@ export default defineSchema({
     ownerKey: v.string(), // anonymous browser key (localStorage uuid)
     name: v.string(),
     prompt: v.string(),
-    mode: v.string(), // 'template' | 'html'
+    mode: v.string(), // 'template' | 'html' | 'local' | 'custom'
     status: v.string(), // 'processing' | 'ready' | 'failed'
     stage: v.string(), // short progress text for UI
     error: v.optional(v.string()),
     content: v.optional(v.string()), // template-mode JSON payload (stringified)
     html: v.optional(v.string()), // html-mode generated document
+    builderContext: v.optional(v.string()), // local-mode: prompt+docs for the worker
+    pagesTotal: v.optional(v.number()), // custom-mode progress counters
+    pagesDone: v.optional(v.number()),
     createdAt: v.number(),
   })
     .index("by_slug", ["slug"])
-    .index("by_owner", ["ownerKey"]),
+    .index("by_owner", ["ownerKey"])
+    .index("by_mode_and_status", ["mode", "status"]),
   site_chunks: defineTable({
     siteId: v.id("sites"),
     text: v.string(),
@@ -108,4 +112,18 @@ export default defineSchema({
   site_chat_hits: defineTable({
     siteId: v.id("sites"),
   }).index("by_site", ["siteId"]),
+  // Custom-mode sites are real multi-file projects: one row per file, so a
+  // 100-page site never hits the 1 MiB document limit.
+  site_files: defineTable({
+    siteId: v.id("sites"),
+    path: v.string(), // "index.html", "styles.css", "script.js", "_header.html", ...
+    kind: v.string(), // 'page' | 'shared'
+    status: v.string(), // 'pending' | 'done'
+    title: v.optional(v.string()),
+    brief: v.optional(v.string()), // page build spec from the plan
+    attempts: v.number(),
+    content: v.string(),
+  })
+    .index("by_site_and_path", ["siteId", "path"])
+    .index("by_site_and_status", ["siteId", "status"]),
 });
