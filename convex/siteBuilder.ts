@@ -19,7 +19,7 @@ const MAX_FETCH_BYTES = 500_000;
 async function fetchUrlText(url: string): Promise<string> {
   const res = await fetch(url, {
     redirect: "follow",
-    headers: { "User-Agent": "ZyntralSiteBuilder/1.0" },
+    headers: { "User-Agent": "PruthuSiteBuilder/1.0" },
   });
   if (!res.ok) throw new Error(`Fetch ${url} failed: ${res.status}`);
   const buf = await res.arrayBuffer();

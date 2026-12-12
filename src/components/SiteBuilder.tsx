@@ -29,6 +29,10 @@ type Source = TextSource | PdfSource | UrlSource;
 const OWNER_KEY_NAME = "zyntral_site_owner_key";
 
 function getOwnerKey(): string {
+  // Local-only: a fixed key in .env.local makes every browser on this machine
+  // show the same sites. Never set it on a hosted deployment (all visitors would share it).
+  const fixed = import.meta.env.VITE_SITE_OWNER_KEY as string | undefined;
+  if (fixed && fixed.length >= 8) return fixed;
   let k = localStorage.getItem(OWNER_KEY_NAME);
   if (!k) {
     k =

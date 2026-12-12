@@ -4,7 +4,7 @@ import {
   Edit2, Save, X, ChevronUp, ChevronDown, ChevronRight, Mail, Settings, 
   User, Download, Send, AlertTriangle, RefreshCw, Eye, EyeOff, Cpu, Bot
 } from 'lucide-react';
-import logoImg from '../assets/Zyntral LOGO REAL.jpg';
+import logoImg from '../assets/pruthu-logo.svg';
 import { ROADMAP_STEPS } from '../data/roadmapData';
 import { RESEARCH_ARTICLES } from '../data/researchData';
 import { useQuery, useMutation } from 'convex/react';
@@ -30,10 +30,10 @@ interface FounderProfile {
 }
 
 const DEFAULT_FOUNDER: FounderProfile = {
-  name: 'Sujal Talreja',
-  role: 'Founder & Lead Architect at Zyntral AI.',
-  storyPara1: 'Having built several custom AI pipelines for enterprise clients, Sujal saw firsthand the friction developers face when transitioning from local notebook prototypes to containerized, compliant runtime servers.',
-  storyPara2: 'The manual coordination of API endpoints, index queries, and alignment dataset runs was a major bottleneck. Sujal founded Zyntral AI to compile these backend connections automatically, speeding up deployment from weeks to minutes.',
+  name: 'Parth',
+  role: 'Founder & Lead Architect at Pruthu AI.',
+  storyPara1: 'Having built several custom AI pipelines for enterprise clients, Parth saw firsthand the friction developers face when transitioning from local notebook prototypes to containerized, compliant runtime servers.',
+  storyPara2: 'The manual coordination of API endpoints, index queries, and alignment dataset runs was a major bottleneck. Parth founded Pruthu AI to compile these backend connections automatically, speeding up deployment from weeks to minutes.',
   mission: 'Our mission is to build robust, open-standard compilers and runtime nodes. We focus on optimizing edge GPU scheduling, parameter efficient tuning configurations (LoRA, DPO), and consensus-based state protocols to deliver high-speed, secure AI operations.'
 };
 
@@ -138,7 +138,7 @@ export const AdminPortal: React.FC = () => {
   // Interactive Terminal states
   const [terminalInput, setTerminalInput] = useState('');
   const [terminalLines, setTerminalLines] = useState<string[]>([
-    'Zyntral AI Kernel v0.9.5-beta initializing...',
+    'Pruthu AI Kernel v0.9.5-beta initializing...',
     'Decrypting Convex security stream tunnels...',
     'Convex Datastore Connection: ONLINE (Real-time sync active)',
     'Type "help" to display operational directives.',
@@ -283,7 +283,7 @@ export const AdminPortal: React.FC = () => {
   };
 
   const handleApproveWaitlist = async (id: any) => {
-    const apiKey = `zyntral_live_ak_${Math.random().toString(36).substring(2, 10)}${Math.random().toString(36).substring(2, 10)}`;
+    const apiKey = `pruthu_live_ak_${Math.random().toString(36).substring(2, 10)}${Math.random().toString(36).substring(2, 10)}`;
     try {
       await updateWaitlistStatus({ token: adminToken || '', id, status: 'Approved', apiKey });
       const item = waitlist.find((w: any) => w._id === id);
@@ -312,7 +312,7 @@ export const AdminPortal: React.FC = () => {
     const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(waitlist, null, 2));
     const downloadAnchor = document.createElement('a');
     downloadAnchor.setAttribute("href", dataStr);
-    downloadAnchor.setAttribute("download", "zyntral-waitlist-export.json");
+    downloadAnchor.setAttribute("download", "pruthu-waitlist-export.json");
     document.body.appendChild(downloadAnchor);
     downloadAnchor.click();
     downloadAnchor.remove();
@@ -346,7 +346,7 @@ export const AdminPortal: React.FC = () => {
 
   const handleOpenReplyModal = (msg: ContactMessage) => {
     setReplyMessage(msg);
-    setReplyBody(`Hello ${msg.name},\n\nThank you for reaching out to Zyntral Labs regarding "${msg.subject}".\n\n[Your Response Here]\n\nBest regards,\nSujal Talreja\nZyntral AI Team`);
+    setReplyBody(`Hello ${msg.name},\n\nThank you for reaching out to Pruthu Labs regarding "${msg.subject}".\n\n[Your Response Here]\n\nBest regards,\nParth\nPruthu AI Team`);
     
     // Mark as read when replying
     if (msg.status === 'Unread') {
@@ -601,7 +601,7 @@ export const AdminPortal: React.FC = () => {
     const command = commandParts[0].toLowerCase();
     const argument = commandParts[1];
 
-    const currentLines = [...terminalLines, `zyntral-kernel@root:~$ ${input}`];
+    const currentLines = [...terminalLines, `pruthu-kernel@root:~$ ${input}`];
 
     switch (command) {
       case 'help':
@@ -619,7 +619,7 @@ export const AdminPortal: React.FC = () => {
       case 'status':
         currentLines.push(
           '--- SYSTEM METRICS LOG ---',
-          `Zyntral Server Node:  ONLINE (Convex DB)`,
+          `Pruthu Server Node:  ONLINE (Convex DB)`,
           `Waitlist Registry:    ${waitlist.length} applicants`,
           `Contact Inbox:        ${contactMessages.length} entries`,
           `Roadmap Milestones:   ${roadmap.length} active phases`,
@@ -644,7 +644,7 @@ export const AdminPortal: React.FC = () => {
           '⚠️ KERNEL REBOOT INITIATED (RE-RESOLVING TUNNELS)...',
           'Closing secure socket tunnels...',
           'Flushing metrics cache buffers...',
-          'Loading Zyntral Kernel Image v0.9.5-beta (SHA: a1f8b4)...',
+          'Loading Pruthu Kernel Image v0.9.5-beta (SHA: a1f8b4)...',
           '✓ Restoring GPU network fabrics...',
           '✓ System nodes recovered. All compilers running.'
         );
@@ -711,9 +711,9 @@ export const AdminPortal: React.FC = () => {
           
           <div style={{ textAlign: 'center', marginBottom: '30px' }}>
             <div style={{ width: '70px', height: '70px', borderRadius: '50%', overflow: 'hidden', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', marginBottom: '20px', border: '1px solid rgba(255,255,255,0.08)', boxShadow: '0 0 20px rgba(255,255,255,0.05)' }}>
-              <img src={logoImg} alt="Zyntral Logo" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+              <img src={logoImg} alt="Pruthu Logo" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
             </div>
-            <h2 style={{ fontSize: '1.5rem', fontFamily: 'var(--font-display)', letterSpacing: '1px' }}>ZYNTRAL OS LOCK</h2>
+            <h2 style={{ fontSize: '1.5rem', fontFamily: 'var(--font-display)', letterSpacing: '1px' }}>PRUTHU OS LOCK</h2>
             <p style={{ color: 'var(--muted-color)', fontSize: '0.85rem', marginTop: '6px' }}>
               Authentication required. Enter decryption passcode.
             </p>
@@ -754,7 +754,7 @@ export const AdminPortal: React.FC = () => {
       <aside className="dashboard-sidebar" style={{ zIndex: 100 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px', paddingBottom: '15px', borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
           <div style={{ width: '10px', height: '10px', borderRadius: '50%', background: maintenanceMode ? '#f59e0b' : 'var(--green)' }} />
-          <span style={{ fontFamily: 'var(--font-display)', fontSize: '1rem', fontWeight: 'bold', letterSpacing: '1px' }}>ZYNTRAL OS v0.9</span>
+          <span style={{ fontFamily: 'var(--font-display)', fontSize: '1rem', fontWeight: 'bold', letterSpacing: '1px' }}>PRUTHU OS v0.9</span>
         </div>
 
         <nav style={{ display: 'flex', flexDirection: 'column', gap: '4px', marginTop: '15px', overflowY: 'auto', flex: 1 }}>
@@ -1214,7 +1214,7 @@ export const AdminPortal: React.FC = () => {
               <div>
                 <h2 style={{ fontSize: '1.6rem', fontFamily: 'var(--font-display)' }}>Roadmap Timeline Editor</h2>
                 <p style={{ color: 'var(--muted-color)', fontSize: '0.85rem', marginTop: '2px' }}>
-                  Manage, reorder, and configure Zyntral timeline stages dynamically in Convex.
+                  Manage, reorder, and configure Pruthu timeline stages dynamically in Convex.
                 </p>
               </div>
               <button onClick={handleAddRoadmapStep} className="btn-primary" style={{ padding: '6px 14px', fontSize: '0.8rem' }}>
@@ -1394,7 +1394,7 @@ export const AdminPortal: React.FC = () => {
                   value={fdName} 
                   onChange={e => setFdName(e.target.value)} 
                   className="input-field"
-                  placeholder="Sujal Talreja"
+                  placeholder="Parth"
                 />
               </div>
 
@@ -1405,7 +1405,7 @@ export const AdminPortal: React.FC = () => {
                   value={fdRole} 
                   onChange={e => setFdRole(e.target.value)} 
                   className="input-field"
-                  placeholder="Founder & Lead Architect at Zyntral AI."
+                  placeholder="Founder & Lead Architect at Pruthu AI."
                 />
               </div>
 
@@ -1461,13 +1461,13 @@ export const AdminPortal: React.FC = () => {
                   <span className="terminal-dot yellow" />
                   <span className="terminal-dot green" />
                 </div>
-                <span className="terminal-title">zyntral-kernel@secure-node:~</span>
+                <span className="terminal-title">pruthu-kernel@secure-node:~</span>
               </div>
               
               <div className="terminal-body" style={{ flexGrow: 1, fontFamily: 'monospace', fontSize: '0.85rem', display: 'flex', flexDirection: 'column', gap: '6px', overflowY: 'auto', maxHeight: '350px', padding: '15px' }}>
                 {terminalLines.map((log, index) => (
                   <div key={index} style={{ 
-                    color: log.startsWith('zyntral-kernel@') ? '#fff' : log.includes('Error') ? '#fca5a5' : log.includes('ONLINE') || log.includes('ONLINE') ? 'var(--green)' : '#9ca3af',
+                    color: log.startsWith('pruthu-kernel@') ? '#fff' : log.includes('Error') ? '#fca5a5' : log.includes('ONLINE') || log.includes('ONLINE') ? 'var(--green)' : '#9ca3af',
                     whiteSpace: 'pre-wrap'
                   }}>
                     {log}
@@ -1478,7 +1478,7 @@ export const AdminPortal: React.FC = () => {
 
               <form onSubmit={handleTerminalSubmit} style={{ display: 'flex', borderTop: '1px solid rgba(255,255,255,0.08)', background: '#030307', padding: '10px 15px', alignItems: 'center' }}>
                 <span style={{ color: 'var(--green)', fontFamily: 'monospace', fontSize: '0.85rem', marginRight: '8px', userSelect: 'none' }}>
-                  zyntral-kernel@root:~$
+                  pruthu-kernel@root:~$
                 </span>
                 <input 
                   type="text" 

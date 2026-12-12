@@ -62,7 +62,7 @@ export const Platform: React.FC = () => {
           <span className="badge" style={{ marginBottom: '10px', background: 'rgba(34, 197, 94, 0.08)', color: '#4ade80', border: '1px solid rgba(34, 197, 94, 0.2)' }}>
             Developer Sandbox
           </span>
-          <h1 style={{ fontSize: '2.5rem', fontWeight: 800, color: '#ffffff' }}>Zyntral Developer Platform</h1>
+          <h1 style={{ fontSize: '2.5rem', fontWeight: 800, color: '#ffffff' }}>Pruthu Developer Platform</h1>
           <p style={{ color: 'var(--muted-color)', marginTop: '5px', fontSize: '1.05rem' }}>
             Experiment with on-prompt RAG compiles, custom neural alignments, and agent orchestrators.
           </p>
@@ -223,7 +223,7 @@ export const Platform: React.FC = () => {
                     Zero-Code DB Integrations
                   </h4>
                   <p style={{ color: 'var(--muted-color)', fontSize: '0.9rem', lineHeight: '1.6' }}>
-                    Zyntral compiles vector search drivers out-of-the-box. Connect standard indices like Pinecone, Milvus, Qdrant, Chroma, or local pgvector tables by describing security variables in your text prompt.
+                    Pruthu compiles vector search drivers out-of-the-box. Connect standard indices like Pinecone, Milvus, Qdrant, Chroma, or local pgvector tables by describing security variables in your text prompt.
                   </p>
                 </div>
                 <div className="glass-card" style={{ padding: '25px', background: 'rgba(255,255,255,0.015)', border: '1px solid rgba(255,255,255,0.04)' }}>
@@ -249,7 +249,7 @@ export const Platform: React.FC = () => {
                     Parameter Efficient Tuning
                   </h4>
                   <p style={{ color: 'var(--muted-color)', fontSize: '0.9rem', lineHeight: '1.6' }}>
-                    Our model compiler leverages Low-Rank Adaptation (LoRA) and QLoRA strategies to scale training down to cost-efficient margins. Fine-tune parameters locally on Zyntral-managed GPU clusters.
+                    Our model compiler leverages Low-Rank Adaptation (LoRA) and QLoRA strategies to scale training down to cost-efficient margins. Fine-tune parameters locally on Pruthu-managed GPU clusters.
                   </p>
                 </div>
                 <div className="glass-card" style={{ padding: '25px', background: 'rgba(255,255,255,0.015)', border: '1px solid rgba(255,255,255,0.04)' }}>

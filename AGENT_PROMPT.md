@@ -1,8 +1,8 @@
-You are joining an existing project called **Zyntral-AI**. Read this whole brief before changing anything.
+You are joining an existing project called **Pruthu-AI**. Read this whole brief before changing anything.
 
 ## What the product is
 
-Zyntral-AI is a SaaS-style "prompt + documents → hosted website with an AI chatbot" builder.
+Pruthu-AI is a SaaS-style "prompt + documents → hosted website with an AI chatbot" builder.
 
 1. A user enters a site name, a prompt, and 1–5 sources (pasted text, .txt/.md/.pdf upload, or a website URL).
 2. The backend turns the sources into a RAG knowledge base (chunks + 768-dim Gemini embeddings in a Convex vector index).
@@ -60,7 +60,7 @@ Never print, commit or zip `.env.local` or any key. `backup-*.zip` contains `.en
 
 ## Rules and gotchas you must keep
 
-- **Iframe security:** generated sites run in `sandbox` iframes **without `allow-same-origin`**, so generated code cannot reach Zyntral's origin or the admin session token. Never add `allow-same-origin`.
+- **Iframe security:** generated sites run in `sandbox` iframes **without `allow-same-origin`**, so generated code cannot reach Pruthu's origin or the admin session token. Never add `allow-same-origin`.
 - Inside the sandbox `localStorage` throws, so `composePage` injects an in-memory storage shim. Generated-app data resets on reload — known limit.
 - **Kit files are inlined by the host** (`loadKit`/`inlineKit` in `GeneratedSite.tsx`): Chrome blocks a null-origin sandbox from loading localhost files. Studio page JS may not use fetch/storage/eval/alert/location or handle forms — the validator rejects it (an AI checkout script once navigated the frame away).
 - Iframe ↔ host bridge messages: `zyntral:nav` (custom-mode page change), `zyntral:state` (studio cart/theme/lang kept across pages, re-injected as `window.__ZSTATE`), `zyntral:error` (logged only) and `zyntral:open-chat` (any element with `data-chat` opens the chatbot with a prefilled question). The host only accepts messages from its own iframe's `contentWindow`.

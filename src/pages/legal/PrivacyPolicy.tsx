@@ -20,7 +20,7 @@ export const PrivacyPolicy: React.FC = () => {
           <section>
             <h3 style={{ color: '#fff', fontSize: '1.2rem', marginBottom: '10px' }}>1. Information We Compile</h3>
             <p>
-              Zyntral AI compiles account details (names, email addresses, startup metadata) and developer sandbox input logs to improve our prompt-to-RAG compilation models.
+              Pruthu AI compiles account details (names, email addresses, startup metadata) and developer sandbox input logs to improve our prompt-to-RAG compilation models.
             </p>
           </section>
 

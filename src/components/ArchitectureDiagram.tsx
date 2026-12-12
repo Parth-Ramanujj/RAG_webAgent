@@ -20,15 +20,15 @@ export const ArchitectureDiagram: React.FC = () => {
           </defs>
 
           {/* Path Flow Lines */}
-          {/* Path 1: Prompt Input -> Zyntral Compiler */}
+          {/* Path 1: Prompt Input -> Pruthu Compiler */}
           <path d="M 170 120 L 290 120" stroke="rgba(255,255,255,0.15)" strokeWidth="2" />
           <path d="M 170 120 L 290 120" stroke="#fff" strokeWidth="2" strokeDasharray="8 8" className="flow-dash-fast" />
 
-          {/* Path 2: Zyntral Compiler -> DB Index */}
+          {/* Path 2: Pruthu Compiler -> DB Index */}
           <path d="M 430 120 L 480 120 M 480 120 L 480 60 L 530 60" stroke="rgba(255,255,255,0.15)" strokeWidth="2" fill="none" />
           <path d="M 430 120 L 480 120 M 480 120 L 480 60 L 530 60" stroke="#60a5fa" strokeWidth="2" strokeDasharray="8 8" className="flow-dash-fast" fill="none" />
 
-          {/* Path 3: Zyntral Compiler -> LoRA Weights */}
+          {/* Path 3: Pruthu Compiler -> LoRA Weights */}
           <path d="M 430 120 L 480 120 M 480 120 L 480 180 L 530 180" stroke="rgba(255,255,255,0.15)" strokeWidth="2" fill="none" />
           <path d="M 430 120 L 480 120 M 480 120 L 480 180 L 530 180" stroke="#f472b6" strokeWidth="2" strokeDasharray="8 8" className="flow-dash-fast" fill="none" />
 
@@ -43,9 +43,9 @@ export const ArchitectureDiagram: React.FC = () => {
           <text x="35" y="115" fill="#fff" fontSize="13" fontFamily="monospace" fontWeight="600">Developer</text>
           <text x="35" y="135" fill="var(--muted-color)" fontSize="11" fontFamily="monospace">Prompt Directives</text>
 
-          {/* Node 2: Zyntral Compiler */}
+          {/* Node 2: Pruthu Compiler */}
           <rect x="290" y="80" width="140" height="80" rx="10" fill="rgba(15,15,25,0.85)" stroke="rgba(255,255,255,0.2)" strokeWidth="2" filter="url(#glow)" />
-          <text x="315" y="115" fill="#fff" fontSize="13" fontFamily="monospace" fontWeight="600">Zyntral</text>
+          <text x="315" y="115" fill="#fff" fontSize="13" fontFamily="monospace" fontWeight="600">Pruthu</text>
           <text x="315" y="135" fill="var(--muted-color)" fontSize="11" fontFamily="monospace">Core Compiler</text>
 
           {/* Node 3: DB Connectors */}

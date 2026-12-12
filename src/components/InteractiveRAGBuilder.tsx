@@ -41,7 +41,7 @@ export const InteractiveRAGBuilder: React.FC = () => {
     setActiveStep(0);
     setLogs([
       {
-        text: 'Initializing Zyntral AI Compiler v1.4.0...',
+        text: 'Initializing Pruthu AI Compiler v1.4.0...',
         type: 'info',
         timestamp: new Date().toLocaleTimeString()
       }
@@ -209,7 +209,7 @@ export const InteractiveRAGBuilder: React.FC = () => {
                     <span className="terminal-dot yellow" />
                     <span className="terminal-dot green" />
                   </div>
-                  <span className="terminal-title">zyntral-compiler.sh</span>
+                  <span className="terminal-title">pruthu-compiler.sh</span>
                 </div>
                 <div className="terminal-body" style={{ display: 'flex', flexDirection: 'column', gap: '5px' }}>
                   {logs.map((log, idx) => {

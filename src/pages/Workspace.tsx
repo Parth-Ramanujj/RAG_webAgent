@@ -364,7 +364,7 @@ export const Workspace: React.FC = () => {
 
     // Package files into a JSON structure
     const bundleObj = {
-      project: "Zyntral Generated AI Architecture",
+      project: "Pruthu Generated AI Architecture",
       compiledAt: new Date().toISOString(),
       database: dbProvider,
       model: modelType,
@@ -379,7 +379,7 @@ export const Workspace: React.FC = () => {
     downloadAnchor.setAttribute("href", dataStr);
     downloadAnchor.setAttribute(
       "download",
-      `zyntral_stack_${dbProvider.toLowerCase()}.json`,
+      `pruthu_stack_${dbProvider.toLowerCase()}.json`,
     );
     document.body.appendChild(downloadAnchor);
     downloadAnchor.click();
@@ -400,7 +400,7 @@ export const Workspace: React.FC = () => {
     setIsCompiling(true);
     setActiveTab("execution");
     setBuildLogs([
-      "[00:01] Starting Zyntral compiler daemon...",
+      "[00:01] Starting Pruthu compiler daemon...",
       "[00:02] Parsing prompt specifications...",
     ]);
     setCompiledFiles([]);
@@ -455,15 +455,15 @@ export const Workspace: React.FC = () => {
           },
           {
             name: "main.tf",
-            content: `# Target Cloud: ${cloudTarget}\nprovider "aws" {\n  region = "us-east-1"\n}\n\nresource "aws_ecs_cluster" "app_cluster" {\n  name = "zyntral-runtime-cluster"\n}\n\nresource "aws_ecs_task_definition" "app_task" {\n  family = "zyntral-agent-runner"\n  container_definitions = jsonencode([\n    {\n      name  = "runtime-agent"\n      image = "zyntral/runtime-agent:latest"\n      cpu   = 256\n      memory = 512\n    }\n  ])\n}`,
+            content: `# Target Cloud: ${cloudTarget}\nprovider "aws" {\n  region = "us-east-1"\n}\n\nresource "aws_ecs_cluster" "app_cluster" {\n  name = "pruthu-runtime-cluster"\n}\n\nresource "aws_ecs_task_definition" "app_task" {\n  family = "pruthu-agent-runner"\n  container_definitions = jsonencode([\n    {\n      name  = "runtime-agent"\n      image = "pruthu/runtime-agent:latest"\n      cpu   = 256\n      memory = 512\n    }\n  ])\n}`,
           },
           {
             name: "agent.py",
-            content: `# Generation LLM: ${modelType}\nimport os\nfrom zyntral_runtime import RAGCompiler, AgentOrchestrator\n\n# Load runtime compiled vectors\nrag = RAGCompiler(db="${dbProvider}", chunk_size=512)\nagent = AgentOrchestrator(model="${modelType}")\n\ndef run_workflow(user_query):\n    context = rag.retrieve_context(user_query)\n    prompt = f"Context:\\n{context}\\n\\nQuery: {user_query}"\n    return agent.generate_response(prompt)\n`,
+            content: `# Generation LLM: ${modelType}\nimport os\nfrom pruthu_runtime import RAGCompiler, AgentOrchestrator\n\n# Load runtime compiled vectors\nrag = RAGCompiler(db="${dbProvider}", chunk_size=512)\nagent = AgentOrchestrator(model="${modelType}")\n\ndef run_workflow(user_query):\n    context = rag.retrieve_context(user_query)\n    prompt = f"Context:\\n{context}\\n\\nQuery: {user_query}"\n    return agent.generate_response(prompt)\n`,
           },
           {
             name: "docker-compose.yml",
-            content: `version: "3.8"\nservices:\n  backend-api:\n    image: zyntral/runtime-backend:latest\n    ports:\n      - "8080:8080"\n    environment:\n      - DB_PROVIDER=${dbProvider}\n      - LLM_MODEL=${modelType}\n      - SCALE_LIMIT=${scaleLimit}\n  vector-db:\n    image: ${dbProvider.toLowerCase()}/database:latest\n    ports:\n      - "5432:5432"`,
+            content: `version: "3.8"\nservices:\n  backend-api:\n    image: pruthu/runtime-backend:latest\n    ports:\n      - "8080:8080"\n    environment:\n      - DB_PROVIDER=${dbProvider}\n      - LLM_MODEL=${modelType}\n      - SCALE_LIMIT=${scaleLimit}\n  vector-db:\n    image: ${dbProvider.toLowerCase()}/database:latest\n    ports:\n      - "5432:5432"`,
           },
         ];
 
@@ -566,7 +566,7 @@ export const Workspace: React.FC = () => {
     ];
 
     setTimeout(() => {
-      const mockAnswer = `Your compiled Zyntral application processed this request through the ${modelType} runtime layer. Using the ${dbProvider} index matching your blueprint parameters, context was fetched within ${mockLatency}ms with high similarity matching.`;
+      const mockAnswer = `Your compiled Pruthu application processed this request through the ${modelType} runtime layer. Using the ${dbProvider} index matching your blueprint parameters, context was fetched within ${mockLatency}ms with high similarity matching.`;
 
       setChatLog((prev) => [
         {
@@ -1016,7 +1016,7 @@ export const Workspace: React.FC = () => {
                     color: "#ffffff",
                   }}
                 >
-                  💻 Zyntral Developer Console
+                  💻 Pruthu Developer Console
                 </h2>
                 <p
                   style={{
@@ -2567,7 +2567,7 @@ export const Workspace: React.FC = () => {
                                     color: "#cbd5e1",
                                   }}
                                 >
-                                  Zyntral Engine:
+                                  Pruthu Engine:
                                 </span>
                                 <span
                                   style={{
@@ -2707,7 +2707,7 @@ export const Workspace: React.FC = () => {
                         marginBottom: "24px",
                       }}
                     >
-                      Your Zyntral OS is currently tracking{" "}
+                      Your Pruthu OS is currently tracking{" "}
                       {pipelines.length || 8} compiled database indexes and
                       infrastructure sets. System nodes are synced in real-time
                       with Convex.

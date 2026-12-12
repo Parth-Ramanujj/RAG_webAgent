@@ -67,9 +67,9 @@ export const Waitlist: React.FC = () => {
     }}>
       <SEO
         title="Apply for Sandbox Waitlist"
-        description="Submit your application to request developer sandbox access and obtain API keys for Zyntral AI compiler orchestration and node services."
+        description="Submit your application to request developer sandbox access and obtain API keys for Pruthu AI compiler orchestration and node services."
         path="/waitlist"
-        keywords={['Developer waitlist', 'API key access', 'GPU sandbox access', 'Zyntral keys']}
+        keywords={['Developer waitlist', 'API key access', 'GPU sandbox access', 'Pruthu keys']}
       />
       <div className="container" style={{ maxWidth: '650px', position: 'relative', zIndex: 5 }}>
         
@@ -83,7 +83,7 @@ export const Waitlist: React.FC = () => {
           }}>
             
             <div style={{ textAlign: 'center', marginBottom: '35px' }}>
-              <h2 style={{ fontSize: '2rem', marginBottom: '8px', color: '#ffffff', fontWeight: 800 }}>Join Zyntral Developer Beta</h2>
+              <h2 style={{ fontSize: '2rem', marginBottom: '8px', color: '#ffffff', fontWeight: 800 }}>Join Pruthu Developer Beta</h2>
               <p style={{ color: '#8a99ad', fontSize: '0.95rem' }}>
                 Register your startup or project to obtain early developer sandbox keys.
               </p>
@@ -125,7 +125,7 @@ export const Waitlist: React.FC = () => {
                   value={company}
                   onChange={(e) => setCompany(e.target.value)}
                   className="input-field"
-                  placeholder="Zyntral Logistics Corp"
+                  placeholder="Pruthu Logistics Corp"
                   style={{ background: 'rgba(0, 0, 0, 0.35)', border: '1px solid rgba(255, 255, 255, 0.08)', color: '#ffffff' }}
                 />
               </div>
@@ -199,7 +199,7 @@ export const Waitlist: React.FC = () => {
             
             <div style={{ marginTop: '40px', fontSize: '0.75rem', color: '#64748b', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}>
               <ShieldCheck size={14} style={{ color: '#10b981' }} />
-              <span>Data encrypted & compiled using Zyntral Shield.</span>
+              <span>Data encrypted & compiled using Pruthu Shield.</span>
             </div>
           </div>
         )}

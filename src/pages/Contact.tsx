@@ -63,9 +63,9 @@ export const Contact: React.FC = () => {
     }}>
       <SEO
         title="Contact Us - Technical Inquiries"
-        description="Contact the Zyntral Labs team for developer support, custom enterprise licensing options, or custom GPU cluster coordination inquiries."
+        description="Contact the Pruthu Labs team for developer support, custom enterprise licensing options, or custom GPU cluster coordination inquiries."
         path="/contact"
-        keywords={['Contact Zyntral', 'developer support', 'enterprise sales', 'API help']}
+        keywords={['Contact Pruthu', 'developer support', 'enterprise sales', 'API help']}
       />
       <div className="container" style={{ maxWidth: '650px', position: 'relative', zIndex: 5 }}>
         
@@ -81,7 +81,7 @@ export const Contact: React.FC = () => {
             <div style={{ textAlign: 'center', marginBottom: '35px' }}>
               <h2 style={{ fontSize: '2rem', marginBottom: '8px', color: '#ffffff', fontWeight: 800 }}>Get In Touch</h2>
               <p style={{ color: '#8a99ad', fontSize: '0.95rem' }}>
-                Contact the Zyntral Labs team for support or partnership inquiries.
+                Contact the Pruthu Labs team for support or partnership inquiries.
               </p>
             </div>
 

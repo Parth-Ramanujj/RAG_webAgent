@@ -36,9 +36,9 @@ export const RESEARCH_ARTICLES: ResearchArticle[] = [
     date: 'February 2026'
   },
   {
-    category: 'Zyntral Build Logs',
+    category: 'Pruthu Build Logs',
     title: 'Active Changelog & Development Milestones Stream',
-    desc: 'Following the step-by-step progress and operational releases of the Zyntral compiler and runtime nodes.',
+    desc: 'Following the step-by-step progress and operational releases of the Pruthu compiler and runtime nodes.',
     path: '/research/build-logs',
     date: 'Updated Live'
   }

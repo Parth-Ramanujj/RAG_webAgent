@@ -48,7 +48,7 @@ const Terms = React.lazy(() =>
   import("./pages/legal/Terms").then((m) => ({ default: m.Terms })),
 );
 
-import logoImg from "./assets/Zyntral LOGO REAL.jpg";
+import logoImg from "./assets/pruthu-logo.svg";
 import { Menu, X } from "lucide-react";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 
@@ -108,7 +108,7 @@ const Navigation: React.FC = () => {
   ) {
     return null;
   }
-  // Generated public sites render standalone (no Zyntral chrome).
+  // Generated public sites render standalone (no Pruthu chrome).
   if (location.pathname.startsWith("/site/")) {
     return null;
   }
@@ -129,7 +129,7 @@ const Navigation: React.FC = () => {
         >
           <img
             src={logoImg}
-            alt="Zyntral Logo"
+            alt="Pruthu Logo"
             style={{
               height: "34px",
               width: "auto",
@@ -137,7 +137,7 @@ const Navigation: React.FC = () => {
               border: "1px solid rgba(255,255,255,0.08)",
             }}
           />
-          ZYNTRAL AI
+          PRUTHU AI
         </Link>
         <ul
           className="nav-links desktop-only"
@@ -328,7 +328,7 @@ const Footer: React.FC = () => {
             >
               <img
                 src={logoImg}
-                alt="Zyntral Logo"
+                alt="Pruthu Logo"
                 style={{
                   height: "28px",
                   width: "auto",
@@ -336,7 +336,7 @@ const Footer: React.FC = () => {
                   border: "1px solid rgba(255,255,255,0.08)",
                 }}
               />{" "}
-              ZYNTRAL AI
+              PRUTHU AI
             </h3>
             <p
               style={{
@@ -526,7 +526,7 @@ const Footer: React.FC = () => {
           }}
         >
           <span style={{ fontSize: "0.8rem", color: "var(--muted-color)" }}>
-            © {new Date().getFullYear()} Zyntral AI. All rights reserved. •
+            © {new Date().getFullYear()} Pruthu AI. All rights reserved. •
             zyntral.dev
           </span>
         </div>

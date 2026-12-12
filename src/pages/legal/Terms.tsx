@@ -20,21 +20,21 @@ export const Terms: React.FC = () => {
           <section>
             <h3 style={{ color: '#fff', fontSize: '1.2rem', marginBottom: '10px' }}>1. Acceptable Use</h3>
             <p>
-              By accessing the Zyntral developer sandbox, you agree to deploy agent clusters in accordance with local computing regulations. Misuse of GPU assets is strictly prohibited.
+              By accessing the Pruthu developer sandbox, you agree to deploy agent clusters in accordance with local computing regulations. Misuse of GPU assets is strictly prohibited.
             </p>
           </section>
 
           <section>
             <h3 style={{ color: '#fff', fontSize: '1.2rem', marginBottom: '10px' }}>2. Compiler Warranties</h3>
             <p>
-              Zyntral AI compiles RAG structures based on user prompt directions. While we verify query performance, Zyntral is not responsible for query accuracy errors arising from underlying index databases.
+              Pruthu AI compiles RAG structures based on user prompt directions. While we verify query performance, Pruthu is not responsible for query accuracy errors arising from underlying index databases.
             </p>
           </section>
 
           <section>
             <h3 style={{ color: '#fff', fontSize: '1.2rem', marginBottom: '10px' }}>3. Account Termination</h3>
             <p>
-              Zyntral Labs reserves the right to pause developer credentials or suspend GPU nodes that exceed standard latency queues or violate safety guidelines.
+              Pruthu Labs reserves the right to pause developer credentials or suspend GPU nodes that exceed standard latency queues or violate safety guidelines.
             </p>
           </section>
         </div>

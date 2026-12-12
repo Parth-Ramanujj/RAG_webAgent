@@ -4,7 +4,7 @@ import { SEO } from '../components/SEO';
 import { 
   ArrowRight, Settings, Database, Shield, Cpu
 } from 'lucide-react';
-import logoImg from '../assets/Zyntral LOGO REAL.jpg';
+import logoImg from '../assets/pruthu-logo.svg';
 
 interface SimulatorQuery {
   title: string;
@@ -72,11 +72,11 @@ const CompilerSchematic: React.FC<{ isQuerying: boolean }> = ({ isQuerying }) =>
           <circle cx="50" cy="56" r="3.5" fill={isQuerying ? "#22c55e" : "#4b5563"} style={{ animation: isQuerying ? 'pulseIndicator 1s infinite' : 'none' }} />
         </g>
 
-        {/* CENTRAL NODE: Zyntral Core Compiler */}
+        {/* CENTRAL NODE: Pruthu Core Compiler */}
         <g transform="translate(180, 120)">
           <circle cx="40" cy="40" r="38" fill="rgba(20, 20, 20, 0.95)" stroke={isQuerying ? "#22c55e" : "#3f3f46"} strokeWidth="2" />
           <circle cx="40" cy="40" r="28" fill="none" stroke={isQuerying ? "#22c55e" : "#3f3f46"} strokeWidth="1" strokeDasharray="5,3" style={{ transformOrigin: '40px 40px', animation: 'slowRotate 20s linear infinite' }} />
-          <text x="40" y="38" fill="#ffffff" fontSize="9.5" fontWeight="black" fontFamily="monospace" textAnchor="middle">ZYNTRAL</text>
+          <text x="40" y="38" fill="#ffffff" fontSize="9.5" fontWeight="black" fontFamily="monospace" textAnchor="middle">PRUTHU</text>
           <text x="40" y="50" fill={isQuerying ? "#22c55e" : "#a1a1aa"} fontSize="7" fontWeight="bold" fontFamily="monospace" textAnchor="middle">
             {isQuerying ? "COMPILING" : "KERNEL_IDLE"}
           </text>
@@ -153,7 +153,7 @@ export const Home: React.FC = () => {
   const homepageSchema = {
     "@context": "https://schema.org",
     "@type": "SoftwareApplication",
-    "name": "Zyntral AI",
+    "name": "Pruthu AI",
     "operatingSystem": "All",
     "applicationCategory": "DeveloperApplication",
     "description": "Build Production-Ready AI Infrastructure from a Single Prompt.",
@@ -210,7 +210,7 @@ export const Home: React.FC = () => {
   const [copied, setCopied] = useState<boolean>(false);
   const [terminalInput, setTerminalInput] = useState<string>('');
   const [terminalLines, setTerminalLines] = useState<string[]>([
-    "Zyntral Core CLI v1.4.0 active.",
+    "Pruthu Core CLI v1.4.0 active.",
     "Type 'help' to view available operations or trigger a simulator query above.",
     ""
   ]);
@@ -231,9 +231,9 @@ export const Home: React.FC = () => {
 
   // Copy Clipboard Helper
   const getInstallCommand = () => {
-    if (cliTab === 'npm') return 'npx @zyntral/core init';
-    if (cliTab === 'yarn') return 'yarn dlx @zyntral/core init';
-    return 'pnpm dlx @zyntral/core init';
+    if (cliTab === 'npm') return 'npx @pruthu/core init';
+    if (cliTab === 'yarn') return 'yarn dlx @pruthu/core init';
+    return 'pnpm dlx @pruthu/core init';
   };
 
   const handleCopy = () => {
@@ -269,7 +269,7 @@ export const Home: React.FC = () => {
     const command = terminalInput.trim();
     if (!command) return;
 
-    const newLines = [...terminalLines, `guest@zyntral:~$ ${command}`];
+    const newLines = [...terminalLines, `guest@pruthu:~$ ${command}`];
     const cmdClean = command.toLowerCase().split(' ')[0];
 
     switch (cmdClean) {
@@ -277,18 +277,18 @@ export const Home: React.FC = () => {
         newLines.push(
           "Available direct commands:",
           "  help           Display functional directions",
-          "  init           Simulate Zyntral compiler configuration build",
+          "  init           Simulate Pruthu compiler configuration build",
           "  status         Display running hardware and compiler node metadata",
           "  clear          Clear log history buffer"
         );
         break;
       case 'init':
         newLines.push(
-          "Initializing Zyntral compiler framework...",
+          "Initializing Pruthu compiler framework...",
           "✓ Created client workspace directory: ./src/db",
-          "✓ Created schema definition manifest: ./zyntral.config.json",
+          "✓ Created schema definition manifest: ./pruthu.config.json",
           "✓ Configured standard edge node endpoint routing mapping",
-          "Zyntral compiler initialized! Ready to run queries."
+          "Pruthu compiler initialized! Ready to run queries."
         );
         break;
       case 'status':
@@ -419,7 +419,7 @@ export const Home: React.FC = () => {
               <div style={{ marginBottom: '25px', display: 'flex', alignItems: 'center', gap: '15px' }}>
                 <img 
                   src={logoImg} 
-                  alt="Zyntral Logo" 
+                  alt="Pruthu Logo" 
                   style={{ 
                     width: '58px', 
                     height: '58px', 
@@ -431,7 +431,7 @@ export const Home: React.FC = () => {
                 />
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
                   <span style={{ fontSize: '0.62rem', fontWeight: 800, color: '#22c55e', textTransform: 'uppercase', letterSpacing: '2.5px' }}>
-                    Zyntral Labs
+                    Pruthu Labs
                   </span>
                   <span style={{ fontSize: '0.78rem', fontWeight: 700, color: '#f8fafc', fontFamily: 'monospace' }}>
                     DEV_KERNEL.SYS
@@ -588,7 +588,7 @@ export const Home: React.FC = () => {
               TRUSTED BY DEVELOPERS BUILDING THE NEXT GENERATION OF AI PRODUCTS
             </span>
             <p style={{ color: '#cbd5e1', fontSize: '0.96rem', marginTop: '12px', lineHeight: '1.6' }}>
-              Whether you're building an AI SaaS, enterprise assistant, internal copilot, or autonomous workflow, Zyntral creates the engineering foundation so your team can focus on solving real business problems.
+              Whether you're building an AI SaaS, enterprise assistant, internal copilot, or autonomous workflow, Pruthu creates the engineering foundation so your team can focus on solving real business problems.
             </p>
           </div>
         </section>
@@ -607,10 +607,10 @@ export const Home: React.FC = () => {
             </div>
             <div>
               <h3 style={{ fontSize: '1.25rem', color: '#ffffff', fontWeight: 700, marginBottom: '15px' }}>
-                Today's AI builders generate demos. Zyntral generates production-ready systems.
+                Today's AI builders generate demos. Pruthu generates production-ready systems.
               </h3>
               <p style={{ color: '#8a99ad', fontSize: '0.92rem', lineHeight: '1.7' }}>
-                Instead of stitching together dozens of frameworks, cloud services, and infrastructure tools, simply describe your product. Zyntral designs, assembles, and configures the complete architecture—ready for development, customization, and deployment.
+                Instead of stitching together dozens of frameworks, cloud services, and infrastructure tools, simply describe your product. Pruthu designs, assembles, and configures the complete architecture—ready for development, customization, and deployment.
               </p>
             </div>
           </div>
@@ -620,7 +620,7 @@ export const Home: React.FC = () => {
         <section style={{ borderTop: '1px solid rgba(255, 255, 255, 0.06)', paddingTop: '50px' }}>
           <div className="section-header" style={{ marginBottom: '40px', textAlign: 'center' }}>
             <span style={{ fontSize: '0.64rem', fontWeight: 800, color: '#22c55e', textTransform: 'uppercase', letterSpacing: '2.5px', fontFamily: 'monospace' }}>
-              ZYNTRAL_CORE_ENGINE
+              PRUTHU_CORE_ENGINE
             </span>
             <h2 style={{ fontSize: '1.8rem', color: '#ffffff', fontWeight: 800, marginTop: '8px', fontFamily: 'var(--font-display)' }}>
               Production-Grade AI Components
@@ -633,7 +633,7 @@ export const Home: React.FC = () => {
                 title: "Production-Grade RAG",
                 icon: Database,
                 color: "#22c55e",
-                intro: "Enterprise Retrieval-Augmented Generation shouldn't stop at uploading PDFs. Zyntral automatically generates intelligent retrieval systems with:",
+                intro: "Enterprise Retrieval-Augmented Generation shouldn't stop at uploading PDFs. Pruthu automatically generates intelligent retrieval systems with:",
                 bullets: [
                   "Multi-source document ingestion",
                   "Semantic & Hybrid Search",
@@ -661,7 +661,7 @@ export const Home: React.FC = () => {
                 title: "Infrastructure That Scales",
                 icon: Settings,
                 color: "#cbd5e1",
-                intro: "Modern AI applications require more than prompts. Zyntral automatically sets up your execution framework:",
+                intro: "Modern AI applications require more than prompts. Pruthu automatically sets up your execution framework:",
                 bullets: [
                   "Backend Services & APIs",
                   "Databases & Vector Storage",
@@ -732,14 +732,14 @@ export const Home: React.FC = () => {
           </div>
         </section>
 
-        {/* Traditional vs Zyntral Comparison */}
+        {/* Traditional vs Pruthu Comparison */}
         <section style={{ borderTop: '1px solid rgba(255, 255, 255, 0.06)', paddingTop: '50px' }}>
           <div className="section-header" style={{ marginBottom: '40px', textAlign: 'center' }}>
             <span style={{ fontSize: '0.64rem', fontWeight: 800, color: '#22c55e', textTransform: 'uppercase', letterSpacing: '2.5px', fontFamily: 'monospace' }}>
               COMPARATIVE_ANALYSIS
             </span>
             <h2 style={{ fontSize: '1.8rem', color: '#ffffff', fontWeight: 800, marginTop: '8px', fontFamily: 'var(--font-display)' }}>
-              Why Zyntral?
+              Why Pruthu?
             </h2>
           </div>
 
@@ -767,11 +767,11 @@ export const Home: React.FC = () => {
               </ul>
             </div>
 
-            {/* Zyntral Column */}
+            {/* Pruthu Column */}
             <div className="glass-card" style={{ padding: '30px', background: 'rgba(34, 197, 94, 0.02)', border: '1px solid rgba(34, 197, 94, 0.15)', borderRadius: '16px', boxShadow: '0 0 30px rgba(34, 197, 94, 0.04)' }}>
               <h3 style={{ fontSize: '1.1rem', color: '#ffffff', fontWeight: 700, marginBottom: '20px', display: 'flex', alignItems: 'center', gap: '10px' }}>
                 <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#22c55e' }} />
-                With Zyntral
+                With Pruthu
               </h3>
               <ul style={{ listStyle: 'none', display: 'flex', flexDirection: 'column', gap: '12px', padding: 0, margin: 0 }}>
                 {[
@@ -1011,30 +1011,30 @@ export const Home: React.FC = () => {
               Developer FAQ
             </span>
             <h2 style={{ fontSize: '1.8rem', fontWeight: 800, marginTop: '10px', color: '#ffffff' }}>
-              Zyntral Artificial Intelligence Infrastructure
+              Pruthu Artificial Intelligence Infrastructure
             </h2>
             <p style={{ color: 'var(--muted-color)', fontSize: '0.9rem', maxWidth: '600px', margin: '8px auto 0' }}>
-              Deep dive into technical parameters, vector capabilities, and deployment architecture compiled by Sujal Talreja and the core engineering team.
+              Deep dive into technical parameters, vector capabilities, and deployment architecture compiled by Parth and the core engineering team.
             </p>
           </div>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '20px', maxWidth: '800px', margin: '0 auto' }}>
             {[
               {
-                q: "What is Zyntral AI and who created the platform?",
-                a: "Zyntral AI (Zyntral Artificial Intelligence) is a state-of-the-art on-prompt RAG builder, website generator, and production ready app builder. Designed by lead architect Sujal Talreja (also known as Sujal Kishore Kumar Talreja or Sujal K Talreja), Zyntral automatically compiles natural language prompts into complete, deployable software architectures including databases, LLM routes, and cloud configs."
+                q: "What is Pruthu AI and who created the platform?",
+                a: "Pruthu AI (Pruthu Artificial Intelligence) is a state-of-the-art on-prompt RAG builder, website generator, and production ready app builder. Designed by lead architect Parth, Pruthu automatically compiles natural language prompts into complete, deployable software architectures including databases, LLM routes, and cloud configs."
               },
               {
-                q: "How does the Zyntral RAG builder optimize indexing speed?",
-                a: "The Zyntral compiler configures vector drivers (like pgvector, Pinecone, or Qdrant) with optimized chunk sizes and overlap indexes based on your prompt specs. Retrieval latency averages under 30ms, backed by GPU-accelerated MMR (Maximal Marginal Relevance) and hybrid search configurations."
+                q: "How does the Pruthu RAG builder optimize indexing speed?",
+                a: "The Pruthu compiler configures vector drivers (like pgvector, Pinecone, or Qdrant) with optimized chunk sizes and overlap indexes based on your prompt specs. Retrieval latency averages under 30ms, backed by GPU-accelerated MMR (Maximal Marginal Relevance) and hybrid search configurations."
               },
               {
-                q: "What cloud platforms are targeted by the Zyntral website generator?",
+                q: "What cloud platforms are targeted by the Pruthu website generator?",
                 a: "Our compiler automatically designs and provisions infrastructure files (using Terraform, Docker, and shell scripts) targeting secure container runtimes on AWS Fargate, Google Cloud Run, Vercel Edge, and Azure Container Tasks."
               },
               {
                 q: "Can I customize the generated code manually?",
-                a: "Yes. Every compiled pipeline or app stack generated by Zyntral runs on standard open protocols. You can edit the compiled scripts (like schema.sql, main.tf, and agent.py) directly within the interactive workspace code playground or export the entire bundle as a standard zip stack."
+                a: "Yes. Every compiled pipeline or app stack generated by Pruthu runs on standard open protocols. You can edit the compiled scripts (like schema.sql, main.tf, and agent.py) directly within the interactive workspace code playground or export the entire bundle as a standard zip stack."
               }
             ].map((faq, idx) => (
               <div key={idx} className="glass-card" style={{ padding: '24px', background: 'rgba(255,255,255,0.01)', border: '1px solid rgba(255,255,255,0.03)' }}>

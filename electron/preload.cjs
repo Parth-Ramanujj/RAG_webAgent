@@ -1,3 +1,3 @@
 window.addEventListener('DOMContentLoaded', () => {
-  console.log('Zyntral Desktop Shell Preloader Active.');
+  console.log('Pruthu Desktop Shell Preloader Active.');
 });

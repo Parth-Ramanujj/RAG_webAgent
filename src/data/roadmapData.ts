@@ -48,7 +48,7 @@ export const ROADMAP_STEPS: RoadmapStep[] = [
     status: 'Future / Launching 2027',
     statusColor: '#a1a1aa',
     badgeBg: 'rgba(161, 161, 170, 0.12)',
-    desc: 'Opening the Zyntral decentralized GPU compute marketplace, hosting regional agent workflows and custom LoRA fine-tunes globally.',
+    desc: 'Opening the Pruthu decentralized GPU compute marketplace, hosting regional agent workflows and custom LoRA fine-tunes globally.',
     icon: Globe
   }
 ];

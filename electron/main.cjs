@@ -12,7 +12,7 @@ function createWindow() {
     },
     icon: path.join(__dirname, '../public/favicon.ico'),
     backgroundColor: '#020205',
-    title: 'Zyntral AI Developer Suite',
+    title: 'Pruthu AI Developer Suite',
     autoHideMenuBar: true
   });
 

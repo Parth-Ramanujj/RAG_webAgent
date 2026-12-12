@@ -33,9 +33,9 @@ export const Roadmap: React.FC = () => {
     }}>
       <SEO
         title="Product Roadmap & Launch Timeline"
-        description="Follow the Zyntral AI compiler and edge node development phases, release updates, and planned launch milestones."
+        description="Follow the Pruthu AI compiler and edge node development phases, release updates, and planned launch milestones."
         path="/roadmap"
-        keywords={['Zyntral roadmap', 'AI roadmap', 'release timeline', 'product phases']}
+        keywords={['Pruthu roadmap', 'AI roadmap', 'release timeline', 'product phases']}
       />
       
       {/* Floating Roadmap Container */}
@@ -55,7 +55,7 @@ export const Roadmap: React.FC = () => {
         <div className="section-header" style={{ marginBottom: '40px', textAlign: 'center' }}>
           <span className="badge badge-cyan" style={{ marginBottom: '10px', background: 'rgba(255,255,255,0.04)', color: '#8a99ad', border: '1px solid rgba(255,255,255,0.08)' }}>Launch Timeline</span>
           <h1 style={{ fontSize: '2.5rem', fontWeight: 800, marginBottom: '15px', color: '#ffffff' }}>
-            Zyntral <span style={{ background: 'linear-gradient(135deg, #ffffff 0%, #3b82f6 100%)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>Roadmap</span>
+            Pruthu <span style={{ background: 'linear-gradient(135deg, #ffffff 0%, #3b82f6 100%)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>Roadmap</span>
           </h1>
           <p style={{ color: '#8a99ad', fontSize: '1.05rem', lineHeight: '1.7', maxWidth: '650px', margin: '0 auto' }}>
             Follow our development milestones as we transition from research prototypes to a globally distributed compute marketplace.

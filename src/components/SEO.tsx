@@ -12,13 +12,10 @@ interface SEOProps {
 }
 
 const DEFAULT_KEYWORDS = [
-  'Sujal talreja',
-  'Sujal k talreja',
-  'Sujal kishore kumar talreja',
-  'Sujal zyntral',
-  'Talreja',
-  'Zyntral AI',
-  'Zyntral Artificial Intelligence',
+  'Parth',
+  'Parth pruthu',
+  'Pruthu AI',
+  'Pruthu Artificial Intelligence',
   'RAG Compiler',
   'On-Prompt Compiler',
   'Autonomous Agents',
@@ -33,13 +30,13 @@ export const SEO: React.FC<SEOProps> = ({
   description,
   keywords = [],
   path = '',
-  image = 'https://www.zyntral.dev/assets/Zyntral%20LOGO%20REAL.jpg', // absolute path placeholder for sharing
+  image = 'https://www.zyntral.dev/og-image.png', // absolute path placeholder for sharing
   type = 'website',
   schema
 }) => {
   const siteUrl = 'https://www.zyntral.dev';
   const canonicalUrl = `${siteUrl}${path}`;
-  const displayTitle = `${title} | Zyntral AI`;
+  const displayTitle = `${title} | Pruthu AI`;
 
   // Merge default keywords with page-specific ones
   const allKeywords = Array.from(new Set([...DEFAULT_KEYWORDS, ...keywords])).join(', ');
@@ -53,7 +50,7 @@ export const SEO: React.FC<SEOProps> = ({
       <link rel="canonical" href={canonicalUrl} />
 
       {/* Open Graph / Facebook / LinkedIn */}
-      <meta property="og:site_name" content="Zyntral AI" />
+      <meta property="og:site_name" content="Pruthu AI" />
       <meta property="og:type" content={type} />
       <meta property="og:title" content={displayTitle} />
       <meta property="og:description" content={description} />
